@@ -1,89 +1,45 @@
+// main.c
 #include <stdio.h>
 #include <stdbool.h>
 #include <raylib.h>
 
-typedef enum {
-    MENU,
-    MAPA,
-    JOGO
-} TelaJogo;
+#include "game_states.h" // Inclui definicoes de telas, constantes e funcoes de estado
+#include "map_loader.h"  // Inclui funcoes de carregamento de mapa (e agora, map_loader.h inclui types.h e game_data.h)
+#include "utils.h"       // Inclui funcoes utilitarias
+#include "game_data.h"   // Inclui a struct GameData (e agora, game_data.h inclui types.h)
+// REMOVIDO: Nao precisamos mais de includes redundantes,
+// pois map_loader.h e game_data.h ja incluem types.h.
+// #include "types.h" // Nao eh mais estritamente necessario aqui se game_data.h o inclui
 
-const int screenWidth = 800;
-const int screenHeight = 600;
-
-void MostrarTextoCentral(const char *texto, int y, int fontSize, Color cor) {
-    int textWidth = MeasureText(texto, fontSize);
-    DrawText(texto, (screenWidth - textWidth) / 2, y, fontSize, cor);
-}
-
-void MostrarMenu(bool jogoIniciado) {
-    MostrarTextoCentral("== MENU PRINCIPAL ==", 50, 40, YELLOW);
-    MostrarTextoCentral("Pressione N para Novo Jogo", 120, 28, RAYWHITE);
-    MostrarTextoCentral("Pressione S para Salvar Jogo", 180, 28, RAYWHITE);
-    MostrarTextoCentral("Pressione C para Carregar Jogo", 240, 28, RAYWHITE);
-    MostrarTextoCentral("Pressione Q para Sair", 300, 28, RAYWHITE);
-
-    if (jogoIniciado)
-        MostrarTextoCentral("Pressione ENTER para Continuar Jogo", 360, 28, LIGHTGRAY);
-}
-
-void MostrarMapa(void) {
-    MostrarTextoCentral("== SELECIONE O MAPA ==", 50, 40, GREEN);
-    MostrarTextoCentral("Mapa 1 (tecla 1)", 160, 28, RAYWHITE);
-    MostrarTextoCentral("Mapa 2 (tecla 2)", 220, 28, RAYWHITE);
-    MostrarTextoCentral("Pressione BACKSPACE para voltar", 300, 24, GRAY);
-}
-
-void MostrarJogo(int mapaAtual) {
-    if (mapaAtual == 1)
-        MostrarTextoCentral("Jogo rodando no Mapa 1", 200, 30, SKYBLUE);
-    else if (mapaAtual == 2)
-        MostrarTextoCentral("Jogo rodando no Mapa 2", 200, 30, ORANGE);
-
-    MostrarTextoCentral("Pressione BACKSPACE para voltar ao menu", 280, 24, GRAY);
-}
-
-void AtualizarMenu(TelaJogo *telaAtual, bool jogoIniciado) {
-    if (IsKeyPressed(KEY_N)) {
-        *telaAtual = MAPA;
-    } else if (IsKeyPressed(KEY_S)) {
-        printf("Salvar jogo\n");
-    } else if (IsKeyPressed(KEY_C)) {
-        printf("Carregar jogo\n");
-    } else if (IsKeyPressed(KEY_Q)) {
-        CloseWindow();
-    } else if (jogoIniciado && IsKeyPressed(KEY_ENTER)) {
-        *telaAtual = JOGO;
-    }
-}
-
-void AtualizarMapa(TelaJogo *telaAtual, int *mapaAtual, bool *jogoIniciado) {
-    if (IsKeyPressed(KEY_ONE)) {
-        *mapaAtual = 1;
-        *telaAtual = JOGO;
-        *jogoIniciado = true;
-    } else if (IsKeyPressed(KEY_TWO)) {
-        *mapaAtual = 2;
-        *telaAtual = JOGO;
-        *jogoIniciado = true;
-    } else if (IsKeyPressed(KEY_BACKSPACE)) {
-        *telaAtual = MENU;
-    }
-}
-
-void AtualizarJogo(TelaJogo *telaAtual) {
-    if (IsKeyPressed(KEY_BACKSPACE)) {
-        *telaAtual = MENU;
-    }
-}
+// As constantes screenWidth e screenHeight sao declaradas como extern em game_states.h
+// e definidas em game_states.c. Aqui elas sao acessiveis.
 
 int main(void) {
-    InitWindow(screenWidth, screenHeight, "raylib - Menu com BACKSPACE");
+    InitWindow(screenWidth, screenHeight, "raylib - Jogo com GameData"); // Titulo atualizado
     SetTargetFPS(60);
 
     TelaJogo telaAtual = MENU;
     int mapaAtual = 0;
     bool jogoIniciado = false;
+
+    // A instancia principal da struct GameData
+    GameData gameData;
+
+    // Inicializacoes iniciais para a GameData
+    // É uma boa prática inicializar todos os membros da struct
+    // com valores default ou invalidos antes do primeiro uso.
+    gameData.mapWidth = 0;
+    gameData.mapHeight = 0;
+    gameData.posJogadorInicial = (Posicao){-1, -1};
+    gameData.posInimigoInicial = (Posicao){-1, -1};
+    gameData.posJogadorAtual = (Posicao){-1, -1};
+    gameData.posInimigoAtual = (Posicao){-1, -1};
+    gameData.vidaJogador = 0; // Será setado para 100 por ReiniciarJogo
+    gameData.voltasConcluidas = 0; // Será setado para 0 por ReiniciarJogo
+
+    // TODO: Carregar texturas do jogo aqui
+    // Ex: Texture2D playerTexture = LoadTexture("resources/player.png");
+    // Lembre-se de UnloadTexture() antes de CloseWindow()
 
     while (!WindowShouldClose()) {
         switch (telaAtual) {
@@ -91,15 +47,15 @@ int main(void) {
                 AtualizarMenu(&telaAtual, jogoIniciado);
                 break;
             case MAPA:
-                AtualizarMapa(&telaAtual, &mapaAtual, &jogoIniciado);
+                AtualizarMapa(&telaAtual, &mapaAtual, &jogoIniciado, &gameData);
                 break;
             case JOGO:
-                AtualizarJogo(&telaAtual);
+                AtualizarJogo(&telaAtual, &gameData);
                 break;
         }
 
         BeginDrawing();
-        ClearBackground((Color){30, 30, 30, 255});
+        ClearBackground((Color){30, 30, 30, 255}); // Um fundo escuro
 
         switch (telaAtual) {
             case MENU:
@@ -109,12 +65,15 @@ int main(void) {
                 MostrarMapa();
                 break;
             case JOGO:
-                MostrarJogo(mapaAtual);
+                MostrarJogo(mapaAtual, &gameData);
                 break;
         }
 
         EndDrawing();
     }
+
+    // TODO: Descarregar texturas e outros recursos aqui
+    // Ex: UnloadTexture(playerTexture);
 
     CloseWindow();
     return 0;

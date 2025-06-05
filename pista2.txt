@@ -1,0 +1,15 @@
+pppppppppppppppppppppp
+p                    p
+p  j                 p
+p  p   pppppp pppppp p
+p  p   p    p p    p p
+p  p   p    p p    p p
+p  p   p    p p    p p
+p  p   p    p p    p p
+p  p   p    p p    p p
+p  p   p    p p    p p
+p  p   pppppp pppppp p
+p  p                 p
+p  i                 p
+p                    L
+pppppppppppppppppppppp
