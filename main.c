@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdbool.h>
 #include <raylib.h>
 
 typedef enum {
@@ -15,19 +16,22 @@ void MostrarTextoCentral(const char *texto, int y, int fontSize, Color cor) {
     DrawText(texto, (screenWidth - textWidth) / 2, y, fontSize, cor);
 }
 
-void MostrarMenu(void) {
+void MostrarMenu(bool jogoIniciado) {
     MostrarTextoCentral("== MENU PRINCIPAL ==", 50, 40, YELLOW);
-    MostrarTextoCentral("Pressione N para Novo Jogo", 140, 28, RAYWHITE);
-    MostrarTextoCentral("Pressione S para Salvar Jogo", 200, 28, RAYWHITE);
-    MostrarTextoCentral("Pressione C para Carregar Jogo", 260, 28, RAYWHITE);
-    MostrarTextoCentral("Pressione Q para Sair", 320, 28, RAYWHITE);
+    MostrarTextoCentral("Pressione N para Novo Jogo", 120, 28, RAYWHITE);
+    MostrarTextoCentral("Pressione S para Salvar Jogo", 180, 28, RAYWHITE);
+    MostrarTextoCentral("Pressione C para Carregar Jogo", 240, 28, RAYWHITE);
+    MostrarTextoCentral("Pressione Q para Sair", 300, 28, RAYWHITE);
+
+    if (jogoIniciado)
+        MostrarTextoCentral("Pressione ENTER para Continuar Jogo", 360, 28, LIGHTGRAY);
 }
 
 void MostrarMapa(void) {
     MostrarTextoCentral("== SELECIONE O MAPA ==", 50, 40, GREEN);
     MostrarTextoCentral("Mapa 1 (tecla 1)", 160, 28, RAYWHITE);
     MostrarTextoCentral("Mapa 2 (tecla 2)", 220, 28, RAYWHITE);
-    MostrarTextoCentral("Pressione ESPACO para voltar", 300, 24, GRAY);
+    MostrarTextoCentral("Pressione BACKSPACE para voltar", 300, 24, GRAY);
 }
 
 void MostrarJogo(int mapaAtual) {
@@ -36,53 +40,58 @@ void MostrarJogo(int mapaAtual) {
     else if (mapaAtual == 2)
         MostrarTextoCentral("Jogo rodando no Mapa 2", 200, 30, ORANGE);
 
-    MostrarTextoCentral("Pressione ESPACO para voltar", 280, 24, GRAY);
+    MostrarTextoCentral("Pressione BACKSPACE para voltar ao menu", 280, 24, GRAY);
 }
 
-void AtualizarMenu(TelaJogo *telaAtual) {
+void AtualizarMenu(TelaJogo *telaAtual, bool jogoIniciado) {
     if (IsKeyPressed(KEY_N)) {
         *telaAtual = MAPA;
-    } else if (IsKeyPressed(KEY_Q)) {
-        CloseWindow();
     } else if (IsKeyPressed(KEY_S)) {
         printf("Salvar jogo\n");
     } else if (IsKeyPressed(KEY_C)) {
         printf("Carregar jogo\n");
+    } else if (IsKeyPressed(KEY_Q)) {
+        CloseWindow();
+    } else if (jogoIniciado && IsKeyPressed(KEY_ENTER)) {
+        *telaAtual = JOGO;
     }
 }
 
-void AtualizarMapa(TelaJogo *telaAtual, int *mapaAtual) {
+void AtualizarMapa(TelaJogo *telaAtual, int *mapaAtual, bool *jogoIniciado) {
     if (IsKeyPressed(KEY_ONE)) {
         *mapaAtual = 1;
         *telaAtual = JOGO;
+        *jogoIniciado = true;
     } else if (IsKeyPressed(KEY_TWO)) {
         *mapaAtual = 2;
         *telaAtual = JOGO;
-    } else if (IsKeyPressed(KEY_SPACE)) {
+        *jogoIniciado = true;
+    } else if (IsKeyPressed(KEY_BACKSPACE)) {
         *telaAtual = MENU;
     }
 }
 
 void AtualizarJogo(TelaJogo *telaAtual) {
-    if (IsKeyPressed(KEY_SPACE)) {
+    if (IsKeyPressed(KEY_BACKSPACE)) {
         *telaAtual = MENU;
     }
 }
 
 int main(void) {
-    InitWindow(screenWidth, screenHeight, "raylib - Menu");
+    InitWindow(screenWidth, screenHeight, "raylib - Menu com BACKSPACE");
     SetTargetFPS(60);
 
     TelaJogo telaAtual = MENU;
     int mapaAtual = 0;
+    bool jogoIniciado = false;
 
     while (!WindowShouldClose()) {
         switch (telaAtual) {
             case MENU:
-                AtualizarMenu(&telaAtual);
+                AtualizarMenu(&telaAtual, jogoIniciado);
                 break;
             case MAPA:
-                AtualizarMapa(&telaAtual, &mapaAtual);
+                AtualizarMapa(&telaAtual, &mapaAtual, &jogoIniciado);
                 break;
             case JOGO:
                 AtualizarJogo(&telaAtual);
@@ -90,11 +99,11 @@ int main(void) {
         }
 
         BeginDrawing();
-        ClearBackground((Color){30, 30, 30, 255}); 
+        ClearBackground((Color){30, 30, 30, 255});
 
         switch (telaAtual) {
             case MENU:
-                MostrarMenu();
+                MostrarMenu(jogoIniciado);
                 break;
             case MAPA:
                 MostrarMapa();
