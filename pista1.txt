@@ -1,9 +1,9 @@
 ppppppppppppppppp
-p               p
-p j             p
-p p ppppppppppp p
+p          L    p
+p j        L    p
+p p pppppppppp  p
 p p             p
 p p             p
 p i             p
-p               L
+p               p
 ppppppppppppppppp

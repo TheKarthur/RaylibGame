@@ -21,10 +21,12 @@ typedef struct
     float playerRotation;
     Vector2 playerVelocity;
 
-    // inimigos
     Vector2 enemyPixelPos[MAX_ENEMIES];
     float enemyRotation[MAX_ENEMIES];
     Vector2 enemyVelocity[MAX_ENEMIES];
+    float enemySpeedMultiplier[MAX_ENEMIES];
+    int enemyVoltasConcluidas[MAX_ENEMIES]; 
+    Vector2 enemyLastPixelPos[MAX_ENEMIES]; 
     Posicao posInimigoInicial[MAX_ENEMIES];
     int numEnemies;
 
@@ -37,6 +39,16 @@ typedef struct
 
     int vidaJogador;
     int voltasConcluidas;
+
+    // Dados da Linha de Chegada
+    bool finishLineIsVertical;      // A linha de chegada é vertical ou horizontal?
+    int finishLineTileCoord;        // A coordenada X (se vertical) ou Y (se horizontal) da linha
+    int finishLineStart;            // O início da linha (coordenada Y se vertical, X se horizontal)
+    int finishLineEnd;              // O fim da linha (coordenada Y se vertical, X se horizontal)
+    bool correctCrossingIsPositive; // A direção correta é no sentido positivo (direita/baixo)?
+
+    // Posição anterior do jogador para detectar o cruzamento
+    Vector2 playerLastPixelPos;
 
     float invincibilityTimer;
     float invincibilityDuration;

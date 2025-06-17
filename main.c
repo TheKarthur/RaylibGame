@@ -16,7 +16,7 @@ int main(void)
 
     // --- CONFIGURAÇÃO PARA TELA CHEIA ---
     // 1. Define a flag de tela cheia
-    SetConfigFlags(FLAG_FULLSCREEN_MODE);
+    // SetConfigFlags(FLAG_FULLSCREEN_MODE);
 
     // 2. Obtém as dimensões do monitor principal
     gameData.screenWidth = 1600;

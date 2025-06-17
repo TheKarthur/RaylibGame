@@ -23,5 +23,9 @@ typedef struct
 #define ACCELERATION_SPEED 0.05f // Aceleração do carro
 #define DRAG_FORCE 0.02f         // Força de arrasto/fricção para desacelerar
 #define MAX_SPEED 3.0f           // Velocidade máxima do carro
+#define MAX_REVERSE_SPEED 1.5f   // Velocidade máxima de ré
+
+#define MIN_SPEED_TO_TURN 0.2f
+#define LATERAL_GRIP_FACTOR 0.1f
 
 #endif // TYPES_H
