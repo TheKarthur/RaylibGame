@@ -16,7 +16,7 @@ typedef struct
 #define MAX_MAP_HEIGHT 20
 #define TILE_SIZE 20 // Tamanho em pixels de cada tile
 
-#define ENEMY_SPEED_MULTIPLIER 0.7f // Multiplicador para a velocidade do inimigo
+#define ENEMY_SPEED_MULTIPLIER 1.0f // Multiplicador para a velocidade do inimigo
 
 // Definições de velocidade de rotação e aceleração
 #define TURN_SPEED_DEGREES 3.0f  // Velocidade de rotação em graus por frame

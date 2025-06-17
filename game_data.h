@@ -3,9 +3,11 @@
 #define GAME_DATA_H
 
 #include <stdbool.h>
-#include "types.h" // Para Posicao, Vector2, e as defines de tamanho do mapa e velocidade
+#include "types.h"
 
-// Estrutura para manter todos os dados do jogo
+// Define um número máximo de inimigos que seu jogo pode ter
+#define MAX_ENEMIES 10 // <--- NOVO DEFINE: Limite máximo de inimigos
+
 typedef struct
 {
     char map[MAX_MAP_HEIGHT][MAX_MAP_WIDTH];
@@ -13,17 +15,20 @@ typedef struct
     int mapHeight;
 
     Posicao posJogadorInicial;
-    Posicao posInimigoInicial;
 
+    // player
     Vector2 playerPixelPos;
-    float playerRotation;   // <--- NOVO: Ângulo de rotação do jogador em graus
-    Vector2 playerVelocity; // <--- NOVO: Vetor de velocidade (x, y) do jogador
+    float playerRotation;
+    Vector2 playerVelocity;
 
-    Vector2 enemyPixelPos;
-    float enemyRotation;   // <--- NOVO: Ângulo de rotação do inimigo em graus
-    Vector2 enemyVelocity; // <--- NOVO: Vetor de velocidade (x, y) do inimigo
+    // inimigos
+    Vector2 enemyPixelPos[MAX_ENEMIES];
+    float enemyRotation[MAX_ENEMIES];
+    Vector2 enemyVelocity[MAX_ENEMIES];
+    Posicao posInimigoInicial[MAX_ENEMIES];
+    int numEnemies;
 
-    bool playerMovingForward; // <--- NOVAS FLAGS de controle
+    bool playerMovingForward;
     bool playerMovingBackward;
     bool playerTurningLeft;
     bool playerTurningRight;

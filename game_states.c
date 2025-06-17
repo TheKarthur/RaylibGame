@@ -106,19 +106,22 @@ void MostrarJogo(int mapaAtual, GameData *data)
         DrawRectangleLines(offsetX + data->playerPixelPos.x, offsetY + data->playerPixelPos.y, carWidth, carHeight, BLUE);
     }
 
-    // Desenha o inimigo (carro verde) com rotação
-    Vector2 enemyOrigin = {carWidth / 2.0f, carHeight / 2.0f};
-    Rectangle enemyCenteredRectForDraw = {
-        offsetX + data->enemyPixelPos.x + enemyOrigin.x,
-        offsetY + data->enemyPixelPos.y + enemyOrigin.y,
-        carWidth,
-        carHeight};
-    DrawRectanglePro(enemyCenteredRectForDraw, enemyOrigin, data->enemyRotation, GREEN);
-
-    // DEBUG VISUAL: Desenha os retângulos de colisão (AABBs) para o inimigo
-    if (data->debugMode)
+    // Desenha CADA INIMIGO (carros verdes) com rotação
+    for (int i = 0; i < data->numEnemies; i++)
     {
-        DrawRectangleLines(offsetX + data->enemyPixelPos.x, offsetY + data->enemyPixelPos.y, carWidth, carHeight, WHITE);
+        Vector2 enemyOrigin = {carWidth / 2.0f, carHeight / 2.0f};
+        Rectangle enemyCenteredRectForDraw = {
+            offsetX + data->enemyPixelPos[i].x + enemyOrigin.x,
+            offsetY + data->enemyPixelPos[i].y + enemyOrigin.y,
+            carWidth,
+            carHeight};
+        DrawRectanglePro(enemyCenteredRectForDraw, enemyOrigin, data->enemyRotation[i], GREEN);
+
+        // DEBUG VISUAL: Desenha os retângulos de colisão (AABBs) para o inimigo
+        if (data->debugMode)
+        {
+            DrawRectangleLines(offsetX + data->enemyPixelPos[i].x, offsetY + data->enemyPixelPos[i].y, carWidth, carHeight, WHITE);
+        }
     }
 
     // Exibe informações de HUD
@@ -142,20 +145,23 @@ void ReiniciarJogo(GameData *data)
     float carWidth = TILE_SIZE * 0.8f;
     float carHeight = TILE_SIZE * 0.6f;
 
-    // Converte posições de tile iniciais para posições de pixel
-    // playerPixelPos e enemyPixelPos agora representam o CANTO SUPERIOR ESQUERDO DO CARRO
-    // Para centralizar o carro VISUALMENTE dentro do tile, adicionamos o offset (TILE_SIZE - carSize) / 2
+    // Converte posições de tile iniciais para posições de pixel para o jogador
+    // playerPixelPos representa o CANTO SUPERIOR ESQUERDO DO CARRO
     data->playerPixelPos.x = (float)data->posJogadorInicial.x * TILE_SIZE + (TILE_SIZE - carWidth) / 2.0f;
     data->playerPixelPos.y = (float)data->posJogadorInicial.y * TILE_SIZE + (TILE_SIZE - carHeight) / 2.0f;
     data->playerRotation = 0.0f;                  // Inicializa rotação do jogador
     data->playerVelocity = (Vector2){0.0f, 0.0f}; // Inicializa velocidade do jogador
 
-    data->enemyPixelPos.x = (float)data->posInimigoInicial.x * TILE_SIZE + (TILE_SIZE - carWidth) / 2.0f;
-    data->enemyPixelPos.y = (float)data->posInimigoInicial.y * TILE_SIZE + (TILE_SIZE - carHeight) / 2.0f;
-    data->enemyRotation = 0.0f;                  // Inicializa rotação do inimigo
-    data->enemyVelocity = (Vector2){0.0f, 0.0f}; // Inicializa velocidade do inimigo
+    // Inicializa cada inimigo no array
+    for (int i = 0; i < data->numEnemies; i++)
+    {
+        data->enemyPixelPos[i].x = (float)data->posInimigoInicial[i].x * TILE_SIZE + (TILE_SIZE - carWidth) / 2.0f;
+        data->enemyPixelPos[i].y = (float)data->posInimigoInicial[i].y * TILE_SIZE + (TILE_SIZE - carHeight) / 2.0f;
+        data->enemyRotation[i] = 0.0f;                  // Inicializa rotação do inimigo
+        data->enemyVelocity[i] = (Vector2){0.0f, 0.0f}; // Inicializa velocidade do inimigo
+    }
 
-    // Reseta flags de movimento e outras variáveis de jogo
+    // Reseta flags de movimento do jogador e outras variáveis de jogo
     data->playerMovingForward = false;
     data->playerMovingBackward = false;
     data->playerTurningLeft = false;
@@ -164,7 +170,7 @@ void ReiniciarJogo(GameData *data)
     data->playerOnFinishLine = false; // Garante que a flag de linha de chegada seja resetada
 
     data->vidaJogador = 100;    // Vida inicial ao reiniciar
-    data->voltasConcluidas = 0; // Voltas inicias ao reiniciar
+    data->voltasConcluidas = 0; // Voltas iniciais ao reiniciar
 
     data->invincibilityTimer = 0.0f;    // Inicializa timer de invencibilidade
     data->invincibilityDuration = 1.0f; // 1 segundo de invencibilidade
@@ -455,295 +461,299 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
         }
     }
 
-    // === 4. Lógica do Inimigo (Movimento de Perseguição Suave e Colisão com Paredes) ===
-    Vector2 currentEnemyPos = data->enemyPixelPos;
+    // === 4. Lógica de Atualização para CADA Inimigo ===
+    for (int i = 0; i < data->numEnemies; i++)
+    { // <--- LOOP PRINCIPAL DOS INIMIGOS
+        Vector2 currentEnemyPos = data->enemyPixelPos[i];
 
-    // Perseguição: Calcula o vetor de direção do inimigo para o jogador
-    Vector2 directionToPlayer = {
-        data->playerPixelPos.x - data->enemyPixelPos.x,
-        data->playerPixelPos.y - data->enemyPixelPos.y};
+        // Perseguição: Calcula o vetor de direção do inimigo atual para o jogador
+        Vector2 directionToPlayer = {
+            data->playerPixelPos.x - data->enemyPixelPos[i].x,
+            data->playerPixelPos.y - data->enemyPixelPos[i].y};
 
-    float distance = sqrtf(directionToPlayer.x * directionToPlayer.x + directionToPlayer.y * directionToPlayer.y);
+        float distance = sqrtf(directionToPlayer.x * directionToPlayer.x + directionToPlayer.y * directionToPlayer.y);
 
-    if (distance > TILE_SIZE * 0.5f)
-    { // Se o inimigo não está muito perto do jogador (evita tremelique quando muito próximo)
-        // Normaliza o vetor de direção
-        directionToPlayer.x /= distance;
-        directionToPlayer.y /= distance;
+        if (distance > TILE_SIZE * 0.5f)
+        { // Se o inimigo não está muito perto do jogador (evita tremelique quando muito próximo)
+            // Normaliza o vetor de direção
+            directionToPlayer.x /= distance;
+            directionToPlayer.y /= distance;
 
-        // Calcula o ângulo para onde o inimigo deve girar (para apontar para o jogador)
-        float targetAngle = atan2f(directionToPlayer.y, directionToPlayer.x) * RAD2DEG;
-        targetAngle = NormalizeAngle(targetAngle);
+            // Calcula o ângulo para onde o inimigo deve girar (para apontar para o jogador)
+            float targetAngle = atan2f(directionToPlayer.y, directionToPlayer.x) * RAD2DEG;
+            targetAngle = NormalizeAngle(targetAngle);
 
-        // Ajusta a rotação do inimigo suavemente
-        float angleDiff = targetAngle - data->enemyRotation;
-        if (angleDiff > 180.0f)
-            angleDiff -= 360.0f;
-        if (angleDiff < -180.0f)
-            angleDiff += 360.0f;
+            // Ajusta a rotação do inimigo suavemente
+            float angleDiff = targetAngle - data->enemyRotation[i];
+            if (angleDiff > 180.0f)
+                angleDiff -= 360.0f;
+            if (angleDiff < -180.0f)
+                angleDiff += 360.0f;
 
-        // Limita a velocidade de rotação do inimigo
-        if (fabsf(angleDiff) > TURN_SPEED_DEGREES)
-        {
-            if (angleDiff > 0)
-                data->enemyRotation += TURN_SPEED_DEGREES;
+            // Limita a velocidade de rotação do inimigo
+            if (fabsf(angleDiff) > TURN_SPEED_DEGREES)
+            {
+                if (angleDiff > 0)
+                    data->enemyRotation[i] += TURN_SPEED_DEGREES;
+                else
+                    data->enemyRotation[i] -= TURN_SPEED_DEGREES;
+            }
             else
-                data->enemyRotation -= TURN_SPEED_DEGREES;
+            { // Se a diferença é pequena, apenas ajusta para o ângulo alvo
+                data->enemyRotation[i] = targetAngle;
+            }
+            data->enemyRotation[i] = NormalizeAngle(data->enemyRotation[i]);
+
+            // Acelera o inimigo na sua direção atual (para perseguição)
+            data->enemyVelocity[i].x += cosf(data->enemyRotation[i] * DEG2RAD) * ACCELERATION_SPEED * ENEMY_SPEED_MULTIPLIER;
+            data->enemyVelocity[i].y += sinf(data->enemyRotation[i] * DEG2RAD) * ACCELERATION_SPEED * ENEMY_SPEED_MULTIPLIER;
         }
         else
-        { // Se a diferença é pequena, apenas ajusta para o ângulo alvo
-            data->enemyRotation = targetAngle;
+        { // Se o inimigo está muito perto, ele desacelera ou para
+            data->enemyVelocity[i] = (Vector2){0.0f, 0.0f};
         }
-        data->enemyRotation = NormalizeAngle(data->enemyRotation);
 
-        // Acelera o inimigo na sua direção atual (para perseguição)
-        data->enemyVelocity.x += cosf(data->enemyRotation * DEG2RAD) * ACCELERATION_SPEED * ENEMY_SPEED_MULTIPLIER;
-        data->enemyVelocity.y += sinf(data->enemyRotation * DEG2RAD) * ACCELERATION_SPEED * ENEMY_SPEED_MULTIPLIER;
-    }
-    else
-    { // Se o inimigo está muito perto, ele desacelera ou para
-        data->enemyVelocity = (Vector2){0.0f, 0.0f};
-    }
-
-    // Arrasto/Fricção para o inimigo
-    if (data->enemyVelocity.x != 0 || data->enemyVelocity.y != 0)
-    {
-        float enemySpeedMagnitude = sqrtf(data->enemyVelocity.x * data->enemyVelocity.x + data->enemyVelocity.y * data->enemyVelocity.y);
-        if (enemySpeedMagnitude > DRAG_FORCE)
+        // Arrasto/Fricção para o inimigo
+        if (data->enemyVelocity[i].x != 0 || data->enemyVelocity[i].y != 0)
         {
-            data->enemyVelocity.x -= (data->enemyVelocity.x / enemySpeedMagnitude) * DRAG_FORCE;
-            data->enemyVelocity.y -= (data->enemyVelocity.y / enemySpeedMagnitude) * DRAG_FORCE;
+            float enemySpeedMagnitude = sqrtf(data->enemyVelocity[i].x * data->enemyVelocity[i].x + data->enemyVelocity[i].y * data->enemyVelocity[i].y);
+            if (enemySpeedMagnitude > DRAG_FORCE)
+            {
+                data->enemyVelocity[i].x -= (data->enemyVelocity[i].x / enemySpeedMagnitude) * DRAG_FORCE;
+                data->enemyVelocity[i].y -= (data->enemyVelocity[i].y / enemySpeedMagnitude) * DRAG_FORCE;
+            }
+            else
+            {
+                data->enemyVelocity[i] = (Vector2){0.0f, 0.0f};
+            }
+        }
+        // Limita velocidade máxima do inimigo
+        float currentEnemySpeedMagnitude = sqrtf(data->enemyVelocity[i].x * data->enemyVelocity[i].x + data->enemyVelocity[i].y * data->enemyVelocity[i].y);
+        if (currentEnemySpeedMagnitude > MAX_SPEED * ENEMY_SPEED_MULTIPLIER)
+        {
+            data->enemyVelocity[i].x = (data->enemyVelocity[i].x / currentEnemySpeedMagnitude) * (MAX_SPEED * ENEMY_SPEED_MULTIPLIER);
+            data->enemyVelocity[i].y = (data->enemyVelocity[i].y / currentEnemySpeedMagnitude) * (MAX_SPEED * ENEMY_SPEED_MULTIPLIER);
+        }
+
+        Vector2 desiredEnemyPos = {currentEnemyPos.x + data->enemyVelocity[i].x,
+                                   currentEnemyPos.y + data->enemyVelocity[i].y};
+
+        // Colisão do inimigo com bordas do mapa (igual ao jogador)
+        desiredEnemyPos.x = Clamp(desiredEnemyPos.x, 0.0f, (float)data->mapWidth * TILE_SIZE - carWidth);
+        desiredEnemyPos.y = Clamp(desiredEnemyPos.y, 0.0f, (float)data->mapHeight * TILE_SIZE - carHeight);
+
+        // --- Colisão do Inimigo com Paredes (Reversão Incremental) ---
+        // Testar movimento em X para o inimigo
+        Rectangle testEnemyRectX = {desiredEnemyPos.x, data->enemyPixelPos[i].y, carWidth, carHeight}; // currentEnemyPos.y para testar apenas o movimento X
+        if (!CheckCollisionWithMapWalls(testEnemyRectX, data))
+        {
+            data->enemyPixelPos[i].x = desiredEnemyPos.x;
         }
         else
         {
-            data->enemyVelocity = (Vector2){0.0f, 0.0f};
-        }
-    }
-    // Limita velocidade máxima do inimigo
-    float currentEnemySpeedMagnitude = sqrtf(data->enemyVelocity.x * data->enemyVelocity.x + data->enemyVelocity.y * data->enemyVelocity.y);
-    if (currentEnemySpeedMagnitude > MAX_SPEED * ENEMY_SPEED_MULTIPLIER)
-    { // Max speed do inimigo eh menor
-        data->enemyVelocity.x = (data->enemyVelocity.x / currentEnemySpeedMagnitude) * (MAX_SPEED * ENEMY_SPEED_MULTIPLIER);
-        data->enemyVelocity.y = (data->enemyVelocity.y / currentEnemySpeedMagnitude) * (MAX_SPEED * ENEMY_SPEED_MULTIPLIER);
-    }
-
-    Vector2 desiredEnemyPos = {currentEnemyPos.x + data->enemyVelocity.x,
-                               currentEnemyPos.y + data->enemyVelocity.y};
-
-    // Colisão do inimigo com bordas do mapa (igual ao jogador)
-    desiredEnemyPos.x = Clamp(desiredEnemyPos.x, 0.0f, (float)data->mapWidth * TILE_SIZE - carWidth);
-    desiredEnemyPos.y = Clamp(desiredEnemyPos.y, 0.0f, (float)data->mapHeight * TILE_SIZE - carHeight);
-
-    // --- Colisão do Inimigo com Paredes (Reversão Incremental) ---
-    // Testar movimento em X para o inimigo
-    Rectangle testEnemyRectX = {desiredEnemyPos.x, data->enemyPixelPos.y, carWidth, carHeight}; // currentEnemyPos.y para testar apenas o movimento X
-    if (!CheckCollisionWithMapWalls(testEnemyRectX, data))
-    {
-        data->enemyPixelPos.x = desiredEnemyPos.x;
-    }
-    else
-    {
-        data->enemyVelocity.x = 0; // Zera velocidade X
-        if (desiredEnemyPos.x > data->enemyPixelPos.x)
-        { // Se estava indo para a direita
-            while (CheckCollisionWithMapWalls((Rectangle){data->enemyPixelPos.x + 1, data->enemyPixelPos.y, carWidth, carHeight}, data))
-            {
-                data->enemyPixelPos.x -= 1.0f; // Recua 1 pixel
+            data->enemyVelocity[i].x = 0; // Zera velocidade X
+            if (desiredEnemyPos.x > data->enemyPixelPos[i].x)
+            { // Se estava indo para a direita
+                while (CheckCollisionWithMapWalls((Rectangle){data->enemyPixelPos[i].x + 1, data->enemyPixelPos[i].y, carWidth, carHeight}, data))
+                {
+                    data->enemyPixelPos[i].x -= 1.0f; // Recua 1 pixel
+                }
+            }
+            else if (desiredEnemyPos.x < data->enemyPixelPos[i].x)
+            { // Se estava indo para a esquerda
+                while (CheckCollisionWithMapWalls((Rectangle){data->enemyPixelPos[i].x - 1, data->enemyPixelPos[i].y, carWidth, carHeight}, data))
+                {
+                    data->enemyPixelPos[i].x += 1.0f; // Avança 1 pixel
+                }
             }
         }
-        else if (desiredEnemyPos.x < data->enemyPixelPos.x)
-        { // Se estava indo para a esquerda
-            while (CheckCollisionWithMapWalls((Rectangle){data->enemyPixelPos.x - 1, data->enemyPixelPos.y, carWidth, carHeight}, data))
-            {
-                data->enemyPixelPos.x += 1.0f; // Avança 1 pixel
-            }
-        }
-    }
 
-    // Testar movimento em Y para o inimigo
-    Rectangle testEnemyRectY = {data->enemyPixelPos.x, desiredEnemyPos.y, carWidth, carHeight}; // data->enemyPixelPos.x já ajustado
-    if (!CheckCollisionWithMapWalls(testEnemyRectY, data))
-    {
-        data->enemyPixelPos.y = desiredEnemyPos.y;
-    }
-    else
-    {
-        data->enemyVelocity.y = 0; // Zera velocidade Y
-        if (desiredEnemyPos.y > data->enemyPixelPos.y)
-        { // Se estava indo para baixo
-            while (CheckCollisionWithMapWalls((Rectangle){data->enemyPixelPos.x, data->enemyPixelPos.y + 1, carWidth, carHeight}, data))
-            {
-                data->enemyPixelPos.y -= 1.0f;
+        // Testar movimento em Y para o inimigo
+        Rectangle testEnemyRectY = {data->enemyPixelPos[i].x, desiredEnemyPos.y, carWidth, carHeight}; // data->enemyPixelPos[i].x já ajustado
+        if (!CheckCollisionWithMapWalls(testEnemyRectY, data))
+        {
+            data->enemyPixelPos[i].y = desiredEnemyPos.y;
+        }
+        else
+        {
+            data->enemyVelocity[i].y = 0; // Zera velocidade Y
+            if (desiredEnemyPos.y > data->enemyPixelPos[i].y)
+            { // Se estava indo para baixo
+                while (CheckCollisionWithMapWalls((Rectangle){data->enemyPixelPos[i].x, data->enemyPixelPos[i].y + 1, carWidth, carHeight}, data))
+                {
+                    data->enemyPixelPos[i].y -= 1.0f;
+                }
+            }
+            else if (desiredEnemyPos.y < data->enemyPixelPos[i].y)
+            { // Se estava indo para cima
+                while (CheckCollisionWithMapWalls((Rectangle){data->enemyPixelPos[i].x, data->enemyPixelPos[i].y - 1, carWidth, carHeight}, data))
+                {
+                    data->enemyPixelPos[i].y += 1.0f;
+                }
             }
         }
-        else if (desiredEnemyPos.y < data->enemyPixelPos.y)
-        { // Se estava indo para cima
-            while (CheckCollisionWithMapWalls((Rectangle){data->enemyPixelPos.x, data->enemyPixelPos.y - 1, carWidth, carHeight}, data))
-            {
-                data->enemyPixelPos.y += 1.0f;
-            }
-        }
-    }
+    } // Fim do loop for (int i = 0; i < data->numEnemies; i++)
 
-    // === 5. Colisão entre Jogador e Inimigo (com resolução de empurrão + correção de parede) ===
+    // === 5. Colisão entre Jogador e CADA Inimigo (com resolução de empurrão + correção de parede) ===
     Rectangle playerRect = {data->playerPixelPos.x, data->playerPixelPos.y, carWidth, carHeight};
-    Rectangle enemyRect = {data->enemyPixelPos.x, data->enemyPixelPos.y, carWidth, carHeight};
 
-    if (CheckCollisionRecs(playerRect, enemyRect))
-    {
-        if (!data->isInvincible)
-        { // Só leva dano se não estiver invencível
-            // Verifica se o jogador pode levar dano (cooldown de dano pronto)
-            if (data->damageCooldownTimer <= 0.0f)
-            {                           // Adicionado esta condição para dano periódico
+    for (int i = 0; i < data->numEnemies; i++)
+    { // <--- NOVO LOOP AQUI para colisão jogador vs. inimigo [i]
+        Rectangle enemyRect = {data->enemyPixelPos[i].x, data->enemyPixelPos[i].y, carWidth, carHeight};
+
+        if (CheckCollisionRecs(playerRect, enemyRect))
+        {
+            // Verifica se o jogador pode levar dano (não invencível e cooldown de dano pronto)
+            if (!data->isInvincible && data->damageCooldownTimer <= 0.0f)
+            {
                 data->vidaJogador -= 1; // Causa dano
-                printf("Jogador colidiu com inimigo! Vida: %d\n", data->vidaJogador);
+                printf("Jogador colidiu com inimigo %d! Vida: %d\n", i, data->vidaJogador);
 
                 // Ativa invencibilidade e reseta cooldown de dano
                 data->isInvincible = true;
                 data->invincibilityTimer = data->invincibilityDuration;
-                data->damageCooldownTimer = data->damageCooldownDuration; // Reseta o cooldown de dano
+                data->damageCooldownTimer = data->damageCooldownDuration;
             }
 
             if (data->vidaJogador <= 0)
             {
                 printf("Game Over! Vida zerada.\n");
                 *telaAtual = MENU;
-                // Opcional: ReiniciarJogo(data); se quiser resetar o estado completamente ao Game Over
+                // Opcional: ReiniciarJogo(data);
             }
-        }
 
-        // Resolução de colisão com empurrão
-        Rectangle overlap = GetCollisionRec(playerRect, enemyRect);
+            // Resolução de colisão com empurrão
+            Rectangle overlap = GetCollisionRec(playerRect, enemyRect);
 
-        float pushX = 0;
-        float pushY = 0;
+            float pushX = 0;
+            float pushY = 0;
 
-        // Guarda as posições antes do empurrão para usar na re-verificação de parede
-        Vector2 originalPlayerPos = data->playerPixelPos;
-        Vector2 originalEnemyPos = data->enemyPixelPos;
+            // Guarda as posições antes do empurrão para usar na re-verificação de parede
+            Vector2 originalPlayerPos = data->playerPixelPos;
+            Vector2 originalEnemyPos_i = data->enemyPixelPos[i]; // Guarda a pos original do inimigo atual
 
-        // Empurra os carros para fora um do outro (divide o overlap)
-        if (overlap.width < overlap.height)
-        { // Colisão mais na horizontal
-            pushX = overlap.width / 2.0f;
-            if (playerRect.x < enemyRect.x)
-            {                   // Jogador está à esquerda do inimigo
-                pushX = -pushX; // Empurra jogador para esquerda
-            }
-            data->playerPixelPos.x += pushX;
-            data->enemyPixelPos.x -= pushX;
-        }
-        else
-        { // Senão, empurrar verticalmente
-            pushY = overlap.height / 2.0f;
-            if (playerRect.y < enemyRect.y)
-            {                   // Jogador está acima do inimigo
-                pushY = -pushY; // Empurra jogador para cima
-            }
-            data->playerPixelPos.y += pushY;
-            data->enemyPixelPos.y -= pushY;
-        }
-
-        // === CORREÇÃO CRUCIAL: Re-verificar e resolver colisão com PAREDES após o empurrão ===
-        // Isso impede que um carro seja empurrado para dentro de uma parede pelo outro.
-
-        // Re-verificar e resolver colisão do JOGADOR com paredes (após o empurrão do inimigo)
-        // 1. Clamp para limites do mapa (para a posição APÓS o empurrão entre carros)
-        data->playerPixelPos.x = Clamp(data->playerPixelPos.x, 0.0f, (float)data->mapWidth * TILE_SIZE - carWidth);
-        data->playerPixelPos.y = Clamp(data->playerPixelPos.y, 0.0f, (float)data->mapHeight * TILE_SIZE - carHeight);
-
-        // 2. Testar novamente colisão com paredes para o jogador (usando a nova posição)
-        // Testar X
-        Rectangle playerFinalTestRectX = {data->playerPixelPos.x, originalPlayerPos.y, carWidth, carHeight}; // originalPlayerPos.y para o teste X
-        if (CheckCollisionWithMapWalls(playerFinalTestRectX, data))
-        {
-            data->playerVelocity.x = 0; // Zera velocidade X
-            if (playerFinalTestRectX.x < originalPlayerPos.x)
-            { // Se o empurrão o moveu para a esquerda (colidiu com parede direita)
-                while (CheckCollisionWithMapWalls((Rectangle){data->playerPixelPos.x - 1, data->playerPixelPos.y, carWidth, carHeight}, data))
-                {
-                    data->playerPixelPos.x += 1.0f;
+            // Empurra os carros para fora um do outro (divide o overlap)
+            if (overlap.width < overlap.height)
+            { // Colisão mais na horizontal
+                pushX = overlap.width / 2.0f;
+                if (playerRect.x < enemyRect.x)
+                { // Jogador está à esquerda do inimigo
+                    pushX = -pushX;
                 }
+                data->playerPixelPos.x += pushX;
+                data->enemyPixelPos[i].x -= pushX;
             }
             else
-            { // Se o empurrão o moveu para a direita (colidiu com parede esquerda)
-                while (CheckCollisionWithMapWalls((Rectangle){data->playerPixelPos.x + 1, data->playerPixelPos.y, carWidth, carHeight}, data))
-                {
-                    data->playerPixelPos.x -= 1.0f;
+            { // Senão, empurrar verticalmente
+                pushY = overlap.height / 2.0f;
+                if (playerRect.y < enemyRect.y)
+                { // Jogador está acima do inimigo
+                    pushY = -pushY;
                 }
+                data->playerPixelPos.y += pushY;
+                data->enemyPixelPos[i].y -= pushY;
             }
-        }
-        // Testar Y
-        Rectangle playerFinalTestRectY = {data->playerPixelPos.x, data->playerPixelPos.y, carWidth, carHeight}; // Usa o X já ajustado
-        if (CheckCollisionWithMapWalls(playerFinalTestRectY, data))
-        {
-            data->playerVelocity.y = 0; // Zera velocidade Y
-            if (playerFinalTestRectY.y < originalPlayerPos.y)
-            { // Se o empurrão o moveu para cima
-                while (CheckCollisionWithMapWalls((Rectangle){data->playerPixelPos.x, data->playerPixelPos.y - 1, carWidth, carHeight}, data))
-                {
-                    data->playerPixelPos.y += 1.0f;
-                }
-            }
-            else
-            { // Se o empurrão o moveu para baixo
-                while (CheckCollisionWithMapWalls((Rectangle){data->playerPixelPos.x, data->playerPixelPos.y + 1, carWidth, carHeight}, data))
-                {
-                    data->playerPixelPos.y -= 1.0f;
-                }
-            }
-        }
 
-        // Repetir a verificação e resolução para o INIMIGO com paredes
-        Rectangle enemyRectAfterPush = {data->enemyPixelPos.x, data->enemyPixelPos.y, carWidth, carHeight};
+            // === CORREÇÃO CRUCIAL: Re-verificar e resolver colisão com PAREDES após o empurrão ===
+            // Isso impede que um carro seja empurrado para dentro de uma parede pelo outro.
 
-        enemyRectAfterPush.x = Clamp(enemyRectAfterPush.x, 0.0f, (float)data->mapWidth * TILE_SIZE - carWidth);
-        enemyRectAfterPush.y = Clamp(enemyRectAfterPush.y, 0.0f, (float)data->mapHeight * TILE_SIZE - carHeight);
-        data->enemyPixelPos = (Vector2){enemyRectAfterPush.x, enemyRectAfterPush.y};
+            // Re-verificar e resolver colisão do JOGADOR com paredes (após o empurrão do inimigo)
+            // 1. Clamp para limites do mapa (para a posição APÓS o empurrão entre carros)
+            data->playerPixelPos.x = Clamp(data->playerPixelPos.x, 0.0f, (float)data->mapWidth * TILE_SIZE - carWidth);
+            data->playerPixelPos.y = Clamp(data->playerPixelPos.y, 0.0f, (float)data->mapHeight * TILE_SIZE - carHeight);
 
-        // Testar X para o inimigo
-        Rectangle enemyFinalTestRectX = {data->enemyPixelPos.x, originalEnemyPos.y, carWidth, carHeight};
-        if (CheckCollisionWithMapWalls(enemyFinalTestRectX, data))
-        {
-            data->enemyVelocity.x = 0;
-            if (enemyFinalTestRectX.x < originalEnemyPos.x)
-            { // Empurrado para a esquerda
-                while (CheckCollisionWithMapWalls((Rectangle){data->enemyPixelPos.x - 1, data->enemyPixelPos.y, carWidth, carHeight}, data))
-                {
-                    data->enemyPixelPos.x += 1.0f;
+            // 2. Testar novamente colisão com paredes para o jogador (usando a nova posição)
+            // Testar X
+            Rectangle playerFinalTestRectX = {data->playerPixelPos.x, originalPlayerPos.y, carWidth, carHeight}; // originalPlayerPos.y para o teste X
+            if (CheckCollisionWithMapWalls(playerFinalTestRectX, data))
+            {
+                data->playerVelocity.x = 0; // Zera velocidade X
+                if (playerFinalTestRectX.x < originalPlayerPos.x)
+                { // Se o empurrão o moveu para a esquerda (originalmente)
+                    while (CheckCollisionWithMapWalls((Rectangle){data->playerPixelPos.x - 1, data->playerPixelPos.y, carWidth, carHeight}, data))
+                    {
+                        data->playerPixelPos.x += 1.0f;
+                    }
+                }
+                else
+                { // Se o empurrão o moveu para a direita (originalmente)
+                    while (CheckCollisionWithMapWalls((Rectangle){data->playerPixelPos.x + 1, data->playerPixelPos.y, carWidth, carHeight}, data))
+                    {
+                        data->playerPixelPos.x -= 1.0f;
+                    }
                 }
             }
-            else
-            { // Empurrado para a direita
-                while (CheckCollisionWithMapWalls((Rectangle){data->enemyPixelPos.x + 1, data->enemyPixelPos.y, carWidth, carHeight}, data))
-                {
-                    data->enemyPixelPos.x -= 1.0f;
+            // Testar Y
+            Rectangle playerFinalTestRectY = {data->playerPixelPos.x, data->playerPixelPos.y, carWidth, carHeight}; // Usa o X já ajustado
+            if (CheckCollisionWithMapWalls(playerFinalTestRectY, data))
+            {
+                data->playerVelocity.y = 0; // Zera velocidade Y
+                if (playerFinalTestRectY.y < originalPlayerPos.y)
+                { // Se o empurrão o moveu para cima
+                    while (CheckCollisionWithMapWalls((Rectangle){data->playerPixelPos.x, data->playerPixelPos.y - 1, carWidth, carHeight}, data))
+                    {
+                        data->playerPixelPos.y += 1.0f;
+                    }
+                }
+                else
+                { // Se o empurrão o moveu para baixo
+                    while (CheckCollisionWithMapWalls((Rectangle){data->playerPixelPos.x, data->playerPixelPos.y + 1, carWidth, carHeight}, data))
+                    {
+                        data->playerPixelPos.y -= 1.0f;
+                    }
                 }
             }
-        }
 
-        // Testar Y para o inimigo
-        Rectangle enemyFinalTestRectY = {data->enemyPixelPos.x, data->enemyPixelPos.y, carWidth, carHeight};
-        if (CheckCollisionWithMapWalls(enemyFinalTestRectY, data))
-        {
-            data->enemyVelocity.y = 0;
-            if (enemyFinalTestRectY.y < originalEnemyPos.y)
-            { // Empurrado para cima
-                while (CheckCollisionWithMapWalls((Rectangle){data->enemyPixelPos.x, data->enemyPixelPos.y - 1, carWidth, carHeight}, data))
-                {
-                    data->enemyPixelPos.y += 1.0f;
+            // Repetir a verificação e resolução para o INIMIGO ATUAL (i) com paredes
+            Rectangle enemyRectAfterPush = {data->enemyPixelPos[i].x, data->enemyPixelPos[i].y, carWidth, carHeight};
+
+            enemyRectAfterPush.x = Clamp(enemyRectAfterPush.x, 0.0f, (float)data->mapWidth * TILE_SIZE - carWidth);
+            enemyRectAfterPush.y = Clamp(enemyRectAfterPush.y, 0.0f, (float)data->mapHeight * TILE_SIZE - carHeight);
+            data->enemyPixelPos[i] = (Vector2){enemyRectAfterPush.x, enemyRectAfterPush.y};
+
+            // Testar X para o inimigo
+            Rectangle enemyFinalTestRectX = {data->enemyPixelPos[i].x, originalEnemyPos_i.y, carWidth, carHeight};
+            if (CheckCollisionWithMapWalls(enemyFinalTestRectX, data))
+            {
+                data->enemyVelocity[i].x = 0;
+                if (enemyFinalTestRectX.x < originalEnemyPos_i.x)
+                { // Empurrado para a esquerda
+                    while (CheckCollisionWithMapWalls((Rectangle){data->enemyPixelPos[i].x - 1, data->enemyPixelPos[i].y, carWidth, carHeight}, data))
+                    {
+                        data->enemyPixelPos[i].x += 1.0f;
+                    }
+                }
+                else
+                { // Empurrado para a direita
+                    while (CheckCollisionWithMapWalls((Rectangle){data->enemyPixelPos[i].x + 1, data->enemyPixelPos[i].y, carWidth, carHeight}, data))
+                    {
+                        data->enemyPixelPos[i].x -= 1.0f;
+                    }
                 }
             }
-            else
-            { // Empurrado para baixo
-                while (CheckCollisionWithMapWalls((Rectangle){data->enemyPixelPos.x, data->enemyPixelPos.y + 1, carWidth, carHeight}, data))
-                {
-                    data->enemyPixelPos.y -= 1.0f;
+
+            // Testar Y para o inimigo
+            Rectangle enemyFinalTestRectY = {data->enemyPixelPos[i].x, data->enemyPixelPos[i].y, carWidth, carHeight};
+            if (CheckCollisionWithMapWalls(enemyFinalTestRectY, data))
+            {
+                data->enemyVelocity[i].y = 0;
+                if (enemyFinalTestRectY.y < originalEnemyPos_i.y)
+                { // Empurrado para cima
+                    while (CheckCollisionWithMapWalls((Rectangle){data->enemyPixelPos[i].x, data->enemyPixelPos[i].y - 1, carWidth, carHeight}, data))
+                    {
+                        data->enemyPixelPos[i].y += 1.0f;
+                    }
+                }
+                else
+                { // Empurrado para baixo
+                    while (CheckCollisionWithMapWalls((Rectangle){data->enemyPixelPos[i].x, data->enemyPixelPos[i].y + 1, carWidth, carHeight}, data))
+                    {
+                        data->enemyPixelPos[i].y -= 1.0f;
+                    }
                 }
             }
-        }
-    }
+        } // Fim do if (CheckCollisionRecs(playerRect, enemyRect))
+    } // Fim do loop for (int i = 0; i < data->numEnemies; i++)
 
     // === 6. Retorno ao Menu ===
     if (IsKeyPressed(KEY_BACKSPACE))

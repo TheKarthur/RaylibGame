@@ -14,13 +14,17 @@ int main(void)
     // Instância principal da struct GameData
     GameData gameData;
 
-    // Inicializa as dimensões da tela (agora membros de GameData)
+    // --- CONFIGURAÇÃO PARA TELA CHEIA ---
+    // 1. Define a flag de tela cheia
+    SetConfigFlags(FLAG_FULLSCREEN_MODE);
+
+    // 2. Obtém as dimensões do monitor principal
     gameData.screenWidth = 1600;
     gameData.screenHeight = 900;
 
-    // Inicializa a janela da Raylib usando as dimensões de GameData
-    InitWindow(gameData.screenWidth, gameData.screenHeight, "raylib - Jogo de Carro com Colisão Aprimorada");
-    SetTargetFPS(60); // Define 60 frames por segundo
+    // Inicializa a janela da Raylib usando as dimensões do monitor
+    InitWindow(gameData.screenWidth, gameData.screenHeight, "RaylibGame"); // Título atualizado
+    SetTargetFPS(60);                                                      // Define 60 frames por segundo
 
     // Variáveis de controle de fluxo do jogo
     TelaJogo telaAtual = MENU;
@@ -33,15 +37,22 @@ int main(void)
     gameData.mapWidth = 0;
     gameData.mapHeight = 0;
     gameData.posJogadorInicial = (Posicao){-1, -1};
-    gameData.posInimigoInicial = (Posicao){-1, -1};
+    // posInimigoInicial agora é um array e numEnemies será lido do mapa
+    gameData.numEnemies = 0;
 
     // Posições em pixels, rotação e velocidade dos carros
     gameData.playerPixelPos = (Vector2){0.0f, 0.0f};
     gameData.playerRotation = 0.0f;
     gameData.playerVelocity = (Vector2){0.0f, 0.0f};
-    gameData.enemyPixelPos = (Vector2){0.0f, 0.0f};
-    gameData.enemyRotation = 0.0f;
-    gameData.enemyVelocity = (Vector2){0.0f, 0.0f};
+    // enemyPixelPos, enemyRotation, enemyVelocity serão arrays inicializados no loop de inimigos em ReiniciarJogo
+    // Mas uma inicialização base de 0 aqui é bom para o array
+    for (int i = 0; i < MAX_ENEMIES; i++)
+    {
+        gameData.enemyPixelPos[i] = (Vector2){0.0f, 0.0f};
+        gameData.enemyRotation[i] = 0.0f;
+        gameData.enemyVelocity[i] = (Vector2){0.0f, 0.0f};
+        gameData.posInimigoInicial[i] = (Posicao){-1, -1}; // Inicializa as posições iniciais do array
+    }
 
     // Flags de controle de movimento do jogador
     gameData.playerMovingForward = false;
@@ -61,9 +72,13 @@ int main(void)
     gameData.invincibilityDuration = 1.0f; // Duração padrão da invencibilidade
     gameData.isInvincible = false;
 
+    // Variáveis de cooldown de dano
+    gameData.damageCooldownTimer = 0.0f;
+    gameData.damageCooldownDuration = 0.5f;
+
     // CONTROLE DO MODO DEBUG:
-    gameData.debugMode = false; // <-- Altere para 'false' para DESABILITAR os retângulos de colisão e outros visuais de debug.
-                                //     Mantenha 'true' para ativá-los durante o desenvolvimento.
+    gameData.debugMode = true; // <-- Altere para 'false' para DESABILITAR os retângulos de colisão e outros visuais de debug.
+                               //     Mantenha 'true' para ativá-los durante o desenvolvimento.
 
     // TODO: Carregar texturas do jogo aqui (ex: texturas dos carros, dos tiles)
     // Exemplo: Texture2D playerTexture = LoadTexture("resources/player.png");

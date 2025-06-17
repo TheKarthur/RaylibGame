@@ -1,7 +1,7 @@
 // map_loader.c
-#include "map_loader.h" // Inclui o próprio cabeçalho (que já inclui game_data.h e types.h)
-#include <stdio.h>      // Para fopen, fgets, fclose, printf
-#include <string.h>     // Para strlen, strcspn
+#include "map_loader.h"
+#include <stdio.h>
+#include <string.h>
 
 bool CarregarMapaDoArquivo(const char *nomeArquivo, GameData *data)
 {
@@ -12,21 +12,21 @@ bool CarregarMapaDoArquivo(const char *nomeArquivo, GameData *data)
         return false;
     }
 
-    char linha[MAX_MAP_WIDTH + 2]; // +2 para o '\n' e o '\0'
+    char linha[MAX_MAP_WIDTH + 2];
     data->mapHeight = 0;
     data->mapWidth = 0;
+    data->numEnemies = 0; // <--- Inicializa o contador de inimigos
 
-    // Inicializa as posições iniciais para valores inválidos, indicando que ainda não foram encontradas
+    // Inicializa a posição do jogador para garantir
     data->posJogadorInicial = (Posicao){-1, -1};
-    data->posInimigoInicial = (Posicao){-1, -1};
 
     while (fgets(linha, sizeof(linha), arquivo) != NULL)
     {
-        linha[strcspn(linha, "\n")] = 0; // Remove o caractere de nova linha '\n'
+        linha[strcspn(linha, "\n")] = 0;
 
         if (data->mapHeight == 0)
-        {                                        // Determina a largura do mapa na primeira linha
-            data->mapWidth = (int)strlen(linha); // Converte size_t para int
+        {
+            data->mapWidth = (int)strlen(linha);
             if (data->mapWidth == 0 || data->mapWidth > MAX_MAP_WIDTH)
             {
                 printf("Erro: Largura inválida ou excede o máximo (%d) na primeira linha do mapa.\n", MAX_MAP_WIDTH);
@@ -35,9 +35,9 @@ bool CarregarMapaDoArquivo(const char *nomeArquivo, GameData *data)
             }
         }
         else
-        { // Verifica se as linhas subsequentes têm a mesma largura
+        {
             if ((int)strlen(linha) != data->mapWidth)
-            { // Converte size_t para int
+            {
                 printf("Erro: Largura das linhas do mapa inconsistente na linha %d.\n", data->mapHeight + 1);
                 fclose(arquivo);
                 return false;
@@ -45,13 +45,12 @@ bool CarregarMapaDoArquivo(const char *nomeArquivo, GameData *data)
         }
 
         if (data->mapHeight >= MAX_MAP_HEIGHT)
-        { // Verifica se a altura máxima foi excedida
+        {
             printf("Erro: Altura do mapa (%d) excede o máximo permitido (%d).\n", data->mapHeight, MAX_MAP_HEIGHT);
             fclose(arquivo);
             return false;
         }
 
-        // Copia a linha para a matriz do mapa e procura posições iniciais
         for (int x = 0; x < data->mapWidth; x++)
         {
             data->map[data->mapHeight][x] = linha[x];
@@ -63,8 +62,16 @@ bool CarregarMapaDoArquivo(const char *nomeArquivo, GameData *data)
             }
             else if (linha[x] == 'i')
             {
-                data->posInimigoInicial.x = x;
-                data->posInimigoInicial.y = data->mapHeight;
+                if (data->numEnemies < MAX_ENEMIES)
+                { // <--- Verifica limite
+                    data->posInimigoInicial[data->numEnemies].x = x;
+                    data->posInimigoInicial[data->numEnemies].y = data->mapHeight;
+                    data->numEnemies++; // <--- Incrementa o contador
+                }
+                else
+                {
+                    printf("Aviso: Limite máximo de inimigos (%d) atingido no mapa '%s'. Inimigos adicionais ignorados.\n", MAX_ENEMIES, nomeArquivo);
+                }
             }
         }
         data->mapHeight++;
@@ -73,12 +80,13 @@ bool CarregarMapaDoArquivo(const char *nomeArquivo, GameData *data)
     fclose(arquivo);
     printf("Mapa '%s' carregado com sucesso! Dimensões: %dx%d\n", nomeArquivo, data->mapWidth, data->mapHeight);
     printf("Jogador inicial: (%d, %d)\n", data->posJogadorInicial.x, data->posJogadorInicial.y);
-    printf("Inimigo inicial: (%d, %d)\n", data->posInimigoInicial.x, data->posInimigoInicial.y);
+    printf("Número de inimigos encontrados: %d\n", data->numEnemies); // <--- Mensagem atualizada
 
-    if (data->posJogadorInicial.x == -1 || data->posInimigoInicial.x == -1)
+    if (data->posJogadorInicial.x == -1)
     {
-        printf("Aviso: Posição inicial do jogador ('j') ou inimigo ('i') não encontrada no mapa.\n");
+        printf("Aviso: Posição inicial do jogador ('j') não encontrada no mapa.\n");
     }
+    // Não precisa mais verificar inimigo inicial aqui, pois o contador pode ser 0.
 
     return true;
 }
