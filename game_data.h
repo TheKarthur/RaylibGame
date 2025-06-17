@@ -1,4 +1,3 @@
-// game_data.h
 #ifndef GAME_DATA_H
 #define GAME_DATA_H
 
@@ -6,7 +5,14 @@
 #include "types.h"
 
 // Define um número máximo de inimigos que seu jogo pode ter
-#define MAX_ENEMIES 10 // <--- NOVO DEFINE: Limite máximo de inimigos
+#define MAX_ENEMIES 10
+
+// NOVO: Define os estados possíveis para a IA do inimigo
+typedef enum
+{
+    AI_STATE_GOING_TO_PRE_FINISH, // Fase 1: Indo para o ponto ANTES da chegada
+    AI_STATE_GOING_TO_POST_FINISH // Fase 2: Indo para o ponto DEPOIS da chegada
+} EnemyAIState;
 
 typedef struct
 {
@@ -35,6 +41,9 @@ typedef struct
     int enemyPathSize[MAX_ENEMIES];
     int enemyCurrentPathIndex[MAX_ENEMIES];
     float enemyPathRecalculateTimer[MAX_ENEMIES];
+
+    // NOVO: Armazena o estado atual de cada inimigo
+    EnemyAIState enemyAIState[MAX_ENEMIES];
 
     bool playerMovingForward;
     bool playerMovingBackward;

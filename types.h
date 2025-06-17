@@ -27,6 +27,7 @@ typedef struct
 
 #define MIN_SPEED_TO_TURN 0.2f
 #define LATERAL_GRIP_FACTOR 0.1f
-#define MAX_PATH_LENGTH 128
+#define MAX_PATH_LENGTH 500
+#define AI_GATE_DISTANCE 5
 
 #endif // TYPES_H

@@ -14,22 +14,22 @@ typedef struct AStarNode
 } AStarNode;
 
 // Função de heurística: Distância de Manhattan
-// (mais rápida que a Euclidiana e boa para grids)
 static float Heuristic(Posicao a, Posicao b)
 {
     return (float)(abs(a.x - b.x) + abs(a.y - b.y));
 }
 
 // Função principal do A*
-bool FindPath(Posicao start, Posicao end,
-              const char map[MAX_MAP_HEIGHT][MAX_MAP_WIDTH], int mapWidth, int mapHeight,
-              Posicao path[], int *pathSize)
+bool FindPath(Posicao start, Posicao end, GameData *data, int enemyIndex, Posicao path[], int *pathSize)
 {
     // 1. Inicialização
     AStarNode allNodes[MAX_MAP_HEIGHT][MAX_MAP_WIDTH];
     bool closedList[MAX_MAP_HEIGHT][MAX_MAP_WIDTH] = {false};
     AStarNode *openList[MAX_MAP_WIDTH * MAX_MAP_HEIGHT];
     int openListCount = 0;
+
+    int mapWidth = data->mapWidth;
+    int mapHeight = data->mapHeight;
 
     // Inicializa todos os nós
     for (int y = 0; y < mapHeight; y++)
@@ -96,17 +96,42 @@ bool FindPath(Posicao start, Posicao end,
         }
 
         // 4. Explora os Vizinhos
-        // (Norte, Sul, Leste, Oeste)
         Posicao neighbors[] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};
         for (int i = 0; i < 4; i++)
         {
             Posicao neighborPos = {currentNode->pos.x + neighbors[i].x, currentNode->pos.y + neighbors[i].y};
 
-            // Verifica se o vizinho é válido
+            // Verifica se está fora do mapa ou se é uma parede física
             if (neighborPos.x < 0 || neighborPos.x >= mapWidth || neighborPos.y < 0 || neighborPos.y >= mapHeight)
                 continue;
-            if (map[neighborPos.y][neighborPos.x] == 'p' || closedList[neighborPos.y][neighborPos.x])
+            if (data->map[neighborPos.y][neighborPos.x] == 'p' || closedList[neighborPos.y][neighborPos.x])
                 continue;
+
+            // LÓGICA DA PAREDE VIRTUAL
+            // Se o inimigo está na Fase 1, a linha de chegada é uma parede
+            if (data->enemyAIState[enemyIndex] == AI_STATE_GOING_TO_PRE_FINISH)
+            {
+                bool isNeighborOnFinishLine = false;
+                if (data->finishLineIsVertical)
+                {
+                    if (neighborPos.x == data->finishLineTileCoord && neighborPos.y >= data->finishLineStart && neighborPos.y <= data->finishLineEnd)
+                    {
+                        isNeighborOnFinishLine = true;
+                    }
+                }
+                else
+                { // Horizontal
+                    if (neighborPos.y == data->finishLineTileCoord && neighborPos.x >= data->finishLineStart && neighborPos.x <= data->finishLineEnd)
+                    {
+                        isNeighborOnFinishLine = true;
+                    }
+                }
+
+                if (isNeighborOnFinishLine)
+                {
+                    continue; // Pula este vizinho, tratando-o como uma parede
+                }
+            }
 
             AStarNode *neighborNode = &allNodes[neighborPos.y][neighborPos.x];
             float tentativeGCost = currentNode->gCost + 1.0f;
@@ -118,7 +143,6 @@ bool FindPath(Posicao start, Posicao end,
                 neighborNode->hCost = Heuristic(neighborPos, end);
                 neighborNode->fCost = neighborNode->gCost + neighborNode->hCost;
 
-                // Adiciona na openList se não estiver lá
                 bool inOpenList = false;
                 for (int j = 0; j < openListCount; j++)
                 {

@@ -1,15 +1,58 @@
-#include "game_states.h" // Inclui o próprio cabeçalho
-#include "utils.h"       // Para MostrarTextoCentral
-#include "map_loader.h"  // Para CarregarMapaDoArquivo
-#include "game_data.h"   // Para a struct GameData
-#include "types.h"       // Para TILE_SIZE, Posicao, e constantes de física
-#include <stdio.h>       // Para sprintf, printf
-#include <string.h>      // Para strlen
-#include <math.h>        // Para funções matemáticas
-#include <stdlib.h>      // Para rand()
-#include "astar.h" // Para a função de A* 
+#include "game_states.h"
+#include "utils.h"
+#include "map_loader.h"
+#include "game_data.h"
+#include "types.h"
+#include <stdio.h>
+#include <string.h>
+#include <math.h>
+#include <stdlib.h>
+#include <float.h> // Para FLT_MAX
+#include "astar.h"
 
-// --- FUNÇÕES DE EXIBIÇÃO (NÃO ALTERADAS) ---
+// --- FUNÇÕES AUXILIARES PARA A IA ---
+static float Heuristic(Posicao a, Posicao b)
+{
+    return (float)(abs(a.x - b.x) + abs(a.y - b.y));
+}
+
+static Posicao FindClosestFinishLineTile(Posicao startPos, GameData *data)
+{
+    Posicao closestTile = {-1, -1};
+    float minDistance = FLT_MAX;
+
+    if (data->finishLineIsVertical)
+    {
+        int x = data->finishLineTileCoord;
+        for (int y = data->finishLineStart; y <= data->finishLineEnd; y++)
+        {
+            Posicao finishTile = {x, y};
+            float distance = Heuristic(startPos, finishTile);
+            if (distance < minDistance)
+            {
+                minDistance = distance;
+                closestTile = finishTile;
+            }
+        }
+    }
+    else
+    {
+        int y = data->finishLineTileCoord;
+        for (int x = data->finishLineStart; x <= data->finishLineEnd; x++)
+        {
+            Posicao finishTile = {x, y};
+            float distance = Heuristic(startPos, finishTile);
+            if (distance < minDistance)
+            {
+                minDistance = distance;
+                closestTile = finishTile;
+            }
+        }
+    }
+    return closestTile;
+}
+
+// --- FUNÇÕES DE EXIBIÇÃO (Não alteradas) ---
 void MostrarMenu(bool jogoIniciado, GameData *data)
 {
     MostrarTextoCentral("== MENU PRINCIPAL ==", 50, 40, YELLOW, data->screenWidth);
@@ -109,17 +152,16 @@ void ReiniciarJogo(GameData *data)
         data->enemyVelocity[i] = (Vector2){0.0f, 0.0f};
         data->enemySpeedMultiplier[i] = 0.5f + ((float)rand() / (float)RAND_MAX) * 0.5f;
 
-        // **NOVO: Inicializa voltas e posição anterior dos inimigos**
-        data->enemyVoltasConcluidas[i] = 0;
-        data->enemyLastPixelPos[i] = data->enemyPixelPos[i];
-
         data->enemyVoltasConcluidas[i] = 0;
         data->enemyLastPixelPos[i] = data->enemyPixelPos[i];
 
         // Inicializa os dados da IA A*
         data->enemyPathSize[i] = 0;
         data->enemyCurrentPathIndex[i] = 0;
-        data->enemyPathRecalculateTimer[i] = 0.0f; // Para calcular um caminho no primeiro frame
+        data->enemyPathRecalculateTimer[i] = 0.0f;
+
+        // Define o estado inicial da IA para a Fase 1
+        data->enemyAIState[i] = AI_STATE_GOING_TO_PRE_FINISH;
     }
     data->playerMovingForward = false;
     data->playerMovingBackward = false;
@@ -131,7 +173,8 @@ void ReiniciarJogo(GameData *data)
     data->invincibilityTimer = 0.0f;
     data->damageCooldownTimer = 0.5f;
 
-    Posicao finishLineTiles[MAX_MAP_HEIGHT];
+    // Lógica para encontrar a linha de chegada (não alterada)
+    Posicao finishLineTiles[MAX_MAP_WIDTH * MAX_MAP_HEIGHT];
     int finishLineCount = 0;
     for (int y = 0; y < data->mapHeight; y++)
     {
@@ -139,14 +182,13 @@ void ReiniciarJogo(GameData *data)
         {
             if (data->map[y][x] == 'L')
             {
-                if (finishLineCount < MAX_MAP_HEIGHT)
+                if (finishLineCount < MAX_MAP_WIDTH * MAX_MAP_HEIGHT)
                 {
                     finishLineTiles[finishLineCount++] = (Posicao){x, y};
                 }
             }
         }
     }
-
     if (finishLineCount > 0)
     {
         bool isVertical = (finishLineCount > 1 && finishLineTiles[1].x == finishLineTiles[0].x);
@@ -189,7 +231,6 @@ void ReiniciarJogo(GameData *data)
     {
         data->finishLineTileCoord = -1;
     }
-
     data->playerLastPixelPos = data->playerPixelPos;
 }
 
@@ -221,6 +262,7 @@ void AtualizarMapa(TelaJogo *telaAtual, int *mapaAtual, bool *jogoIniciado, Game
     }
     else
         return;
+
     *mapaAtual = mapaEscolhido;
     char nomeArquivo[20];
     sprintf(nomeArquivo, "pista%d.txt", *mapaAtual);
@@ -232,7 +274,6 @@ void AtualizarMapa(TelaJogo *telaAtual, int *mapaAtual, bool *jogoIniciado, Game
     }
 }
 
-// --- FUNÇÕES AUXILIARES ---
 bool CheckCollisionWithMapWalls(Rectangle rect, GameData *data)
 {
     int startX = (int)floorf(rect.x / TILE_SIZE);
@@ -268,9 +309,7 @@ float Clamp(float value, float min, float max)
 {
     return fmaxf(min, fminf(value, max));
 }
-
 // --- LÓGICA PRINCIPAL DO JOGO ---
-
 void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
 {
     float carWidth = TILE_SIZE * 0.8f;
@@ -278,7 +317,6 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
     float frameTime = GetFrameTime();
 
     // --- 1. ATUALIZAR ESTADO INICIAL DO FRAME ---
-    // Guarda a posição de todos do frame anterior para a lógica de cruzamento de linha
     data->playerLastPixelPos = data->playerPixelPos;
     for (int i = 0; i < data->numEnemies; i++)
     {
@@ -352,47 +390,115 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
     // --- 4. CALCULAR MOVIMENTO E COLISÃO (INIMIGOS COM IA A*) ---
     for (int i = 0; i < data->numEnemies; i++)
     {
-        // --- PARTE 1: LÓGICA A* PARA DECIDIR O ALVO ---
-        data->enemyPathRecalculateTimer[i] -= frameTime;
-        bool needsNewPath = data->enemyPathRecalculateTimer[i] <= 0 ||
-                            data->enemyPathSize[i] == 0 ||
-                            data->enemyCurrentPathIndex[i] >= data->enemyPathSize[i];
+        Posicao currentTile = {(int)((data->enemyPixelPos[i].x + carWidth / 2) / TILE_SIZE), (int)((data->enemyPixelPos[i].y + carHeight / 2) / TILE_SIZE)};
+        Posicao closestFinishTile = FindClosestFinishLineTile(currentTile, data);
 
-        if (needsNewPath)
+        Posicao preFinishTile = {-1, -1};
+        Posicao postFinishTile = {-1, -1};
+
+        // Calcula as posições dos portões de entrada e saída
+        if (closestFinishTile.x != -1)
         {
-            data->enemyPathRecalculateTimer[i] = 1.0f; // Recalcula o caminho a cada 1 segundo
-            Posicao startTile = {(int)((data->enemyPixelPos[i].x + carWidth / 2) / TILE_SIZE), (int)((data->enemyPixelPos[i].y + carHeight / 2) / TILE_SIZE)};
-            Posicao endTile = {(int)((data->playerPixelPos.x + carWidth / 2) / TILE_SIZE), (int)((data->playerPixelPos.y + carHeight / 2) / TILE_SIZE)};
-
-            // Evita que o A* tente buscar a si mesmo
-            if (startTile.x != endTile.x || startTile.y != endTile.y)
+            if (data->finishLineIsVertical)
             {
-                if (FindPath(startTile, endTile, (const char (*)[MAX_MAP_WIDTH])data->map, data->mapWidth, data->mapHeight, data->enemyPath[i], &data->enemyPathSize[i]))
-                {
-                    data->enemyCurrentPathIndex[i] = 1; // Começa a mover para o segundo nó do caminho (o primeiro é a posição atual)
-                }
-                else
-                {
-                    data->enemyPathSize[i] = 0; // Nenhum caminho encontrado, para o inimigo
-                }
+                // Ponto antes da linha, no lado correto para aproximação
+                preFinishTile = (Posicao){closestFinishTile.x + (data->correctCrossingIsPositive ? -1 : 1), closestFinishTile.y};
+                // Ponto alvo para travessia é a própria linha
+                postFinishTile = (Posicao){closestFinishTile.x, closestFinishTile.y};
+            }
+            else
+            { // Horizontal
+                preFinishTile = (Posicao){closestFinishTile.x, closestFinishTile.y + (data->correctCrossingIsPositive ? -1 : 1)};
+                postFinishTile = (Posicao){closestFinishTile.x, closestFinishTile.y};
             }
         }
 
-        Vector2 targetPixelPos = data->enemyPixelPos[i]; // Por padrão, o alvo é a própria posição (ficar parado)
+        // --- LÓGICA DE TRANSIÇÃO DE ESTADO DA IA ---
+        // Se está na Fase 1 e alcançou o portão de entrada...
+        if (data->enemyAIState[i] == AI_STATE_GOING_TO_PRE_FINISH && currentTile.x == preFinishTile.x && currentTile.y == preFinishTile.y)
+        {
+            data->enemyAIState[i] = AI_STATE_GOING_TO_POST_FINISH;
+            data->enemyPathRecalculateTimer[i] = 0; // Força recálculo imediato do caminho
+        }
+        // Se está na Fase 2, verifica se já cruzou a linha para reiniciar o ciclo
+        else if (data->enemyAIState[i] == AI_STATE_GOING_TO_POST_FINISH)
+        {
+            bool hasCrossed = false;
+            if (data->finishLineIsVertical)
+            {
+                if (data->correctCrossingIsPositive && currentTile.x > data->finishLineTileCoord)
+                    hasCrossed = true;
+                if (!data->correctCrossingIsPositive && currentTile.x < data->finishLineTileCoord)
+                    hasCrossed = true;
+            }
+            else
+            { // Horizontal
+                if (data->correctCrossingIsPositive && currentTile.y > data->finishLineTileCoord)
+                    hasCrossed = true;
+                if (!data->correctCrossingIsPositive && currentTile.y < data->finishLineTileCoord)
+                    hasCrossed = true;
+            }
+
+            if (hasCrossed)
+            {
+                // Volta para a Fase 1 para a próxima volta
+                data->enemyAIState[i] = AI_STATE_GOING_TO_PRE_FINISH;
+                data->enemyPathRecalculateTimer[i] = 0; // Força recálculo
+            }
+        }
+
+        // --- LÓGICA DE RECALCULAR O CAMINHO (PATHFINDING) ---
+        data->enemyPathRecalculateTimer[i] -= frameTime;
+        bool needsNewPath = data->enemyPathRecalculateTimer[i] <= 0 || data->enemyPathSize[i] == 0 || data->enemyCurrentPathIndex[i] >= data->enemyPathSize[i];
+
+        if (needsNewPath)
+        {
+            data->enemyPathRecalculateTimer[i] = 2.0f;
+            Posicao startTile = currentTile;
+            Posicao endTile = {-1, -1};
+
+            // SELEÇÃO DE ALVO BASEADO NO ESTADO ATUAL
+            if (data->enemyAIState[i] == AI_STATE_GOING_TO_PRE_FINISH)
+            {
+                endTile = preFinishTile;
+            }
+            else
+            { // AI_STATE_GOING_TO_POST_FINISH
+                endTile = postFinishTile;
+            }
+
+            if (endTile.x != -1 && (startTile.x != endTile.x || startTile.y != endTile.y))
+            {
+                // Chama o A* modificado, passando o índice do inimigo para a regra da "parede virtual"
+                if (FindPath(startTile, endTile, data, i, data->enemyPath[i], &data->enemyPathSize[i]))
+                {
+                    data->enemyCurrentPathIndex[i] = 1;
+                }
+                else
+                {
+                    data->enemyPathSize[i] = 0;
+                }
+            }
+            else
+            {
+                data->enemyPathSize[i] = 0;
+            }
+        }
+
+        // --- LÓGICA DE MOVIMENTO FÍSICO (SEGUE O CAMINHO CALCULADO) ---
+        Vector2 targetPixelPos = data->enemyPixelPos[i];
         if (data->enemyPathSize[i] > 0 && data->enemyCurrentPathIndex[i] < data->enemyPathSize[i])
         {
             Posicao nextWaypoint = data->enemyPath[i][data->enemyCurrentPathIndex[i]];
             targetPixelPos.x = (float)nextWaypoint.x * TILE_SIZE + TILE_SIZE / 2.0f;
             targetPixelPos.y = (float)nextWaypoint.y * TILE_SIZE + TILE_SIZE / 2.0f;
-
             float distToWaypoint = sqrtf(pow(targetPixelPos.x - (data->enemyPixelPos[i].x + carWidth / 2), 2) + pow(targetPixelPos.y - (data->enemyPixelPos[i].y + carHeight / 2), 2));
             if (distToWaypoint < TILE_SIZE * 0.8f)
-            {                                     // Se chegou perto do ponto
-                data->enemyCurrentPathIndex[i]++; // Avança para o próximo ponto no caminho
+            {
+                data->enemyCurrentPathIndex[i]++;
             }
         }
 
-        // --- PARTE 2: LÓGICA DE MOVIMENTO DIRECIONADA AO ALVO DO A* ---
         Vector2 directionToTarget = {targetPixelPos.x - (data->enemyPixelPos[i].x + carWidth / 2), targetPixelPos.y - (data->enemyPixelPos[i].y + carHeight / 2)};
         float distance = sqrtf(directionToTarget.x * directionToTarget.x + directionToTarget.y * directionToTarget.y);
         float enemySpeed = sqrtf(data->enemyVelocity[i].x * data->enemyVelocity[i].x + data->enemyVelocity[i].y * data->enemyVelocity[i].y);
@@ -414,7 +520,6 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
             data->enemyVelocity[i].y += sinf(data->enemyRotation[i] * DEG2RAD) * enemyAccel;
         }
 
-        // Aplicar atrito, aderência e limite de velocidade (igual ao jogador)
         data->enemyVelocity[i].x *= (1.0f - DRAG_FORCE);
         data->enemyVelocity[i].y *= (1.0f - DRAG_FORCE);
 
@@ -436,7 +541,6 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
             data->enemyVelocity[i].y = (data->enemyVelocity[i].y / enemySpeed) * maxEnemySpeed;
         }
 
-        // Colisão do inimigo com paredes
         data->enemyPixelPos[i].x += data->enemyVelocity[i].x;
         if (CheckCollisionWithMapWalls((Rectangle){data->enemyPixelPos[i].x, data->enemyPixelPos[i].y, carWidth, carHeight}, data))
         {
@@ -561,7 +665,7 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
                 }
             }
         }
-        else
+        else // Horizontal
         {
             if (currTileX >= data->finishLineStart && currTileX <= data->finishLineEnd)
             {
@@ -649,7 +753,7 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
                     }
                 }
             }
-            else
+            else // Horizontal
             {
                 if (currTileX >= data->finishLineStart && currTileX <= data->finishLineEnd)
                 {
