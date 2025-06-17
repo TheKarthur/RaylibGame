@@ -7,6 +7,7 @@
 #include <string.h>      // Para strlen
 #include <math.h>        // Para funções matemáticas
 #include <stdlib.h>      // Para rand()
+#include "astar.h" // Para a função de A* 
 
 // --- FUNÇÕES DE EXIBIÇÃO (NÃO ALTERADAS) ---
 void MostrarMenu(bool jogoIniciado, GameData *data)
@@ -111,6 +112,14 @@ void ReiniciarJogo(GameData *data)
         // **NOVO: Inicializa voltas e posição anterior dos inimigos**
         data->enemyVoltasConcluidas[i] = 0;
         data->enemyLastPixelPos[i] = data->enemyPixelPos[i];
+
+        data->enemyVoltasConcluidas[i] = 0;
+        data->enemyLastPixelPos[i] = data->enemyPixelPos[i];
+
+        // Inicializa os dados da IA A*
+        data->enemyPathSize[i] = 0;
+        data->enemyCurrentPathIndex[i] = 0;
+        data->enemyPathRecalculateTimer[i] = 0.0f; // Para calcular um caminho no primeiro frame
     }
     data->playerMovingForward = false;
     data->playerMovingBackward = false;
@@ -268,6 +277,15 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
     float carHeight = TILE_SIZE * 0.6f;
     float frameTime = GetFrameTime();
 
+    // --- 1. ATUALIZAR ESTADO INICIAL DO FRAME ---
+    // Guarda a posição de todos do frame anterior para a lógica de cruzamento de linha
+    data->playerLastPixelPos = data->playerPixelPos;
+    for (int i = 0; i < data->numEnemies; i++)
+    {
+        data->enemyLastPixelPos[i] = data->enemyPixelPos[i];
+    }
+
+    // --- 2. PROCESSAR INPUTS E ESTADO DO JOGADOR ---
     data->playerTurningLeft = IsKeyDown(KEY_LEFT);
     data->playerTurningRight = IsKeyDown(KEY_RIGHT);
     data->playerMovingForward = IsKeyDown(KEY_UP);
@@ -281,6 +299,7 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
     if (data->damageCooldownTimer > 0.0f)
         data->damageCooldownTimer -= frameTime;
 
+    // --- 3. CALCULAR MOVIMENTO E COLISÃO (JOGADOR) ---
     float playerSpeed = sqrtf(data->playerVelocity.x * data->playerVelocity.x + data->playerVelocity.y * data->playerVelocity.y);
 
     if (playerSpeed > MIN_SPEED_TO_TURN)
@@ -330,28 +349,75 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
         data->playerVelocity.y = 0;
     }
 
+    // --- 4. CALCULAR MOVIMENTO E COLISÃO (INIMIGOS COM IA A*) ---
     for (int i = 0; i < data->numEnemies; i++)
     {
-        float enemySpeed = sqrtf(data->enemyVelocity[i].x * data->enemyVelocity[i].x + data->enemyVelocity[i].y * data->enemyVelocity[i].y);
-        Vector2 directionToPlayer = {data->playerPixelPos.x - data->enemyPixelPos[i].x, data->playerPixelPos.y - data->enemyPixelPos[i].y};
-        float distance = sqrtf(directionToPlayer.x * directionToPlayer.x + directionToPlayer.y * directionToPlayer.y);
-        if (distance > TILE_SIZE)
+        // --- PARTE 1: LÓGICA A* PARA DECIDIR O ALVO ---
+        data->enemyPathRecalculateTimer[i] -= frameTime;
+        bool needsNewPath = data->enemyPathRecalculateTimer[i] <= 0 ||
+                            data->enemyPathSize[i] == 0 ||
+                            data->enemyCurrentPathIndex[i] >= data->enemyPathSize[i];
+
+        if (needsNewPath)
         {
-            float targetAngle = NormalizeAngle(atan2f(directionToPlayer.y, directionToPlayer.x) * RAD2DEG);
+            data->enemyPathRecalculateTimer[i] = 1.0f; // Recalcula o caminho a cada 1 segundo
+            Posicao startTile = {(int)((data->enemyPixelPos[i].x + carWidth / 2) / TILE_SIZE), (int)((data->enemyPixelPos[i].y + carHeight / 2) / TILE_SIZE)};
+            Posicao endTile = {(int)((data->playerPixelPos.x + carWidth / 2) / TILE_SIZE), (int)((data->playerPixelPos.y + carHeight / 2) / TILE_SIZE)};
+
+            // Evita que o A* tente buscar a si mesmo
+            if (startTile.x != endTile.x || startTile.y != endTile.y)
+            {
+                if (FindPath(startTile, endTile, (const char (*)[MAX_MAP_WIDTH])data->map, data->mapWidth, data->mapHeight, data->enemyPath[i], &data->enemyPathSize[i]))
+                {
+                    data->enemyCurrentPathIndex[i] = 1; // Começa a mover para o segundo nó do caminho (o primeiro é a posição atual)
+                }
+                else
+                {
+                    data->enemyPathSize[i] = 0; // Nenhum caminho encontrado, para o inimigo
+                }
+            }
+        }
+
+        Vector2 targetPixelPos = data->enemyPixelPos[i]; // Por padrão, o alvo é a própria posição (ficar parado)
+        if (data->enemyPathSize[i] > 0 && data->enemyCurrentPathIndex[i] < data->enemyPathSize[i])
+        {
+            Posicao nextWaypoint = data->enemyPath[i][data->enemyCurrentPathIndex[i]];
+            targetPixelPos.x = (float)nextWaypoint.x * TILE_SIZE + TILE_SIZE / 2.0f;
+            targetPixelPos.y = (float)nextWaypoint.y * TILE_SIZE + TILE_SIZE / 2.0f;
+
+            float distToWaypoint = sqrtf(pow(targetPixelPos.x - (data->enemyPixelPos[i].x + carWidth / 2), 2) + pow(targetPixelPos.y - (data->enemyPixelPos[i].y + carHeight / 2), 2));
+            if (distToWaypoint < TILE_SIZE * 0.8f)
+            {                                     // Se chegou perto do ponto
+                data->enemyCurrentPathIndex[i]++; // Avança para o próximo ponto no caminho
+            }
+        }
+
+        // --- PARTE 2: LÓGICA DE MOVIMENTO DIRECIONADA AO ALVO DO A* ---
+        Vector2 directionToTarget = {targetPixelPos.x - (data->enemyPixelPos[i].x + carWidth / 2), targetPixelPos.y - (data->enemyPixelPos[i].y + carHeight / 2)};
+        float distance = sqrtf(directionToTarget.x * directionToTarget.x + directionToTarget.y * directionToTarget.y);
+        float enemySpeed = sqrtf(data->enemyVelocity[i].x * data->enemyVelocity[i].x + data->enemyVelocity[i].y * data->enemyVelocity[i].y);
+
+        if (distance > TILE_SIZE * 0.2f)
+        {
+            float targetAngle = NormalizeAngle(atan2f(directionToTarget.y, directionToTarget.x) * RAD2DEG);
             float angleDiff = targetAngle - data->enemyRotation[i];
             if (angleDiff > 180.0f)
                 angleDiff -= 360.0f;
             if (angleDiff < -180.0f)
                 angleDiff += 360.0f;
             if (enemySpeed > MIN_SPEED_TO_TURN)
-                data->enemyRotation[i] += Clamp(angleDiff, -TURN_SPEED_DEGREES, TURN_SPEED_DEGREES);
+                data->enemyRotation[i] += Clamp(angleDiff, -TURN_SPEED_DEGREES * 2.5f, TURN_SPEED_DEGREES * 2.5f);
             data->enemyRotation[i] = NormalizeAngle(data->enemyRotation[i]);
+
             float enemyAccel = ACCELERATION_SPEED * data->enemySpeedMultiplier[i];
             data->enemyVelocity[i].x += cosf(data->enemyRotation[i] * DEG2RAD) * enemyAccel;
             data->enemyVelocity[i].y += sinf(data->enemyRotation[i] * DEG2RAD) * enemyAccel;
         }
+
+        // Aplicar atrito, aderência e limite de velocidade (igual ao jogador)
         data->enemyVelocity[i].x *= (1.0f - DRAG_FORCE);
         data->enemyVelocity[i].y *= (1.0f - DRAG_FORCE);
+
         enemySpeed = sqrtf(data->enemyVelocity[i].x * data->enemyVelocity[i].x + data->enemyVelocity[i].y * data->enemyVelocity[i].y);
         if (enemySpeed > 0.01f)
         {
@@ -361,6 +427,7 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
             data->enemyVelocity[i].x += (targetVelocity.x - data->enemyVelocity[i].x) * LATERAL_GRIP_FACTOR;
             data->enemyVelocity[i].y += (targetVelocity.y - data->enemyVelocity[i].y) * LATERAL_GRIP_FACTOR;
         }
+
         enemySpeed = sqrtf(data->enemyVelocity[i].x * data->enemyVelocity[i].x + data->enemyVelocity[i].y * data->enemyVelocity[i].y);
         float maxEnemySpeed = MAX_SPEED * data->enemySpeedMultiplier[i];
         if (enemySpeed > maxEnemySpeed)
@@ -368,6 +435,8 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
             data->enemyVelocity[i].x = (data->enemyVelocity[i].x / enemySpeed) * maxEnemySpeed;
             data->enemyVelocity[i].y = (data->enemyVelocity[i].y / enemySpeed) * maxEnemySpeed;
         }
+
+        // Colisão do inimigo com paredes
         data->enemyPixelPos[i].x += data->enemyVelocity[i].x;
         if (CheckCollisionWithMapWalls((Rectangle){data->enemyPixelPos[i].x, data->enemyPixelPos[i].y, carWidth, carHeight}, data))
         {
@@ -382,6 +451,7 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
         }
     }
 
+    // --- 5. COLISÕES ENTRE CARROS ---
     for (int i = 0; i < data->numEnemies; i++)
     {
         Rectangle playerRect = {data->playerPixelPos.x, data->playerPixelPos.y, carWidth, carHeight};
@@ -441,10 +511,10 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
         }
     }
 
-    // --- 5. LÓGICA DE JOGO FINAL (VOLTAS E BARREIRAS) ---
-    // **JOGADOR**
+    // --- 6. LÓGICA DE JOGO FINAL (VOLTAS E BARREIRAS) ---
     if (data->finishLineTileCoord != -1)
     {
+        // Jogador
         int prevTileX = (int)((data->playerLastPixelPos.x + carWidth / 2) / TILE_SIZE);
         int prevTileY = (int)((data->playerLastPixelPos.y + carHeight / 2) / TILE_SIZE);
         int currTileX = (int)((data->playerPixelPos.x + carWidth / 2) / TILE_SIZE);
@@ -533,19 +603,14 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
                 }
             }
         }
-    }
-    data->playerLastPixelPos = data->playerPixelPos;
 
-    // **NOVO: INIMIGOS**
-    if (data->finishLineTileCoord != -1)
-    {
+        // Inimigos
         for (int i = 0; i < data->numEnemies; i++)
         {
-            int prevTileX = (int)((data->enemyLastPixelPos[i].x + carWidth / 2) / TILE_SIZE);
-            int prevTileY = (int)((data->enemyLastPixelPos[i].y + carHeight / 2) / TILE_SIZE);
-            int currTileX = (int)((data->enemyPixelPos[i].x + carWidth / 2) / TILE_SIZE);
-            int currTileY = (int)((data->enemyPixelPos[i].y + carHeight / 2) / TILE_SIZE);
-
+            prevTileX = (int)((data->enemyLastPixelPos[i].x + carWidth / 2) / TILE_SIZE);
+            prevTileY = (int)((data->enemyLastPixelPos[i].y + carHeight / 2) / TILE_SIZE);
+            currTileX = (int)((data->enemyPixelPos[i].x + carWidth / 2) / TILE_SIZE);
+            currTileY = (int)((data->enemyPixelPos[i].y + carHeight / 2) / TILE_SIZE);
             if (data->finishLineIsVertical)
             {
                 if (currTileY >= data->finishLineStart && currTileY <= data->finishLineEnd)
@@ -585,7 +650,7 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
                 }
             }
             else
-            { // Horizontal
+            {
                 if (currTileX >= data->finishLineStart && currTileX <= data->finishLineEnd)
                 {
                     if (prevTileY < data->finishLineTileCoord && currTileY >= data->finishLineTileCoord)
@@ -622,7 +687,6 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
                     }
                 }
             }
-            data->enemyLastPixelPos[i] = data->enemyPixelPos[i];
         }
     }
 

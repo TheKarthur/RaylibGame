@@ -25,10 +25,16 @@ typedef struct
     float enemyRotation[MAX_ENEMIES];
     Vector2 enemyVelocity[MAX_ENEMIES];
     float enemySpeedMultiplier[MAX_ENEMIES];
-    int enemyVoltasConcluidas[MAX_ENEMIES]; 
-    Vector2 enemyLastPixelPos[MAX_ENEMIES]; 
+    int enemyVoltasConcluidas[MAX_ENEMIES];
+    Vector2 enemyLastPixelPos[MAX_ENEMIES];
     Posicao posInimigoInicial[MAX_ENEMIES];
     int numEnemies;
+
+    // DADOS PARA A IA A*
+    Posicao enemyPath[MAX_ENEMIES][MAX_PATH_LENGTH];
+    int enemyPathSize[MAX_ENEMIES];
+    int enemyCurrentPathIndex[MAX_ENEMIES];
+    float enemyPathRecalculateTimer[MAX_ENEMIES];
 
     bool playerMovingForward;
     bool playerMovingBackward;
