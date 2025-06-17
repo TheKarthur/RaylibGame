@@ -9,6 +9,7 @@
 		"**/*.exe": true,
 	},
 	"files.associations": {
-		"types.h": "c"
+		"types.h": "c",
+		"stdio.h": "c"
 	}
 }

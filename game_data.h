@@ -5,12 +5,6 @@
 #include <stdbool.h>
 #include "types.h" // Para Posicao, Vector2, e as defines de tamanho do mapa e velocidade
 
-// Definições de velocidade de rotação
-#define TURN_SPEED_DEGREES 3.0f  // Velocidade de rotação em graus por frame
-#define ACCELERATION_SPEED 0.05f // Aceleração do carro
-#define DRAG_FORCE 0.02f         // Força de arrasto/fricção para desacelerar
-#define MAX_SPEED 3.0f           // Velocidade máxima do carro
-
 // Estrutura para manter todos os dados do jogo
 typedef struct
 {
@@ -39,11 +33,11 @@ typedef struct
     int vidaJogador;
     int voltasConcluidas;
 
-    float invincibilityTimer; 
-    float invincibilityDuration; 
+    float invincibilityTimer;
+    float invincibilityDuration;
     bool isInvincible;
 
-    float damageCooldownTimer;  
+    float damageCooldownTimer;
     float damageCooldownDuration;
 
     int screenWidth;

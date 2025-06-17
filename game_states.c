@@ -497,8 +497,8 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
         data->enemyRotation = NormalizeAngle(data->enemyRotation);
 
         // Acelera o inimigo na sua direção atual (para perseguição)
-        data->enemyVelocity.x += cosf(data->enemyRotation * DEG2RAD) * ACCELERATION_SPEED * 0.7f; // Um pouco mais lento que o jogador
-        data->enemyVelocity.y += sinf(data->enemyRotation * DEG2RAD) * ACCELERATION_SPEED * 0.7f;
+        data->enemyVelocity.x += cosf(data->enemyRotation * DEG2RAD) * ACCELERATION_SPEED * ENEMY_SPEED_MULTIPLIER;
+        data->enemyVelocity.y += sinf(data->enemyRotation * DEG2RAD) * ACCELERATION_SPEED * ENEMY_SPEED_MULTIPLIER;
     }
     else
     { // Se o inimigo está muito perto, ele desacelera ou para
@@ -521,10 +521,10 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
     }
     // Limita velocidade máxima do inimigo
     float currentEnemySpeedMagnitude = sqrtf(data->enemyVelocity.x * data->enemyVelocity.x + data->enemyVelocity.y * data->enemyVelocity.y);
-    if (currentEnemySpeedMagnitude > MAX_SPEED * 0.7f)
+    if (currentEnemySpeedMagnitude > MAX_SPEED * ENEMY_SPEED_MULTIPLIER)
     { // Max speed do inimigo eh menor
-        data->enemyVelocity.x = (data->enemyVelocity.x / currentEnemySpeedMagnitude) * (MAX_SPEED * 0.7f);
-        data->enemyVelocity.y = (data->enemyVelocity.y / currentEnemySpeedMagnitude) * (MAX_SPEED * 0.7f);
+        data->enemyVelocity.x = (data->enemyVelocity.x / currentEnemySpeedMagnitude) * (MAX_SPEED * ENEMY_SPEED_MULTIPLIER);
+        data->enemyVelocity.y = (data->enemyVelocity.y / currentEnemySpeedMagnitude) * (MAX_SPEED * ENEMY_SPEED_MULTIPLIER);
     }
 
     Vector2 desiredEnemyPos = {currentEnemyPos.x + data->enemyVelocity.x,

@@ -16,8 +16,7 @@ typedef struct
 #define MAX_MAP_HEIGHT 20
 #define TILE_SIZE 20 // Tamanho em pixels de cada tile
 
-#define PLAYER_SPEED 2.0f // Velocidade do jogador em pixels por frame
-#define ENEMY_SPEED 1.0f  // Velocidade do inimigo em pixels por frame (pode ser ajustado)
+#define ENEMY_SPEED_MULTIPLIER 0.7f // Multiplicador para a velocidade do inimigo
 
 // Definições de velocidade de rotação e aceleração
 #define TURN_SPEED_DEGREES 3.0f  // Velocidade de rotação em graus por frame
