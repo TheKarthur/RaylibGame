@@ -1,9 +1,20 @@
-ppppppppppppppppp
-p          L    p
-p j        L    p
-p p pppppppppp  p
-p p             p
-p p             p
-p i             p
-p               p
-ppppppppppppppppp
+pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp
+p                                     L                                  p
+p j i                                 L                                  p
+p       i                             L                                  p
+p          pppppppppppppppppppppppppppppppppppppppppppppppppppppppp      p
+p          p                                                      p      p
+p          p                                                      p      p
+p   i      p                                                      p      p
+p          p                                        ppppppppppppppp      p
+p          p                                        p                    p
+p          p                                        p                    p
+p          p    ppppppppppppppppppppppppppppppppppppp                    p
+p          p    p                                                        p
+p          p    p                                                        p
+p          pppppp                                                        p
+p                                                                        p
+p                                                                   i    p
+p                                                                        p
+p     ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp        p
+pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp

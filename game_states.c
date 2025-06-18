@@ -396,20 +396,48 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
         Posicao preFinishTile = {-1, -1};
         Posicao postFinishTile = {-1, -1};
 
-        // Calcula as posições dos portões de entrada e saída
+        // Calcula as posições dos portões de entrada e saída, com validação
         if (closestFinishTile.x != -1)
         {
             if (data->finishLineIsVertical)
             {
-                // Ponto antes da linha, no lado correto para aproximação
-                preFinishTile = (Posicao){closestFinishTile.x + (data->correctCrossingIsPositive ? -1 : 1), closestFinishTile.y};
-                // Ponto alvo para travessia é a própria linha
-                postFinishTile = (Posicao){closestFinishTile.x, closestFinishTile.y};
+                int direction = data->correctCrossingIsPositive ? -1 : 1;
+
+                // --- Calcula o PONTO ANTES da chegada ---
+                preFinishTile = (Posicao){closestFinishTile.x + direction * AI_GATE_DISTANCE, closestFinishTile.y};
+                // Validação: Se o ponto caiu numa parede ou fora do mapa, recue em direção à linha de chegada até achar um ponto válido
+                while ((preFinishTile.x < 0 || preFinishTile.x >= data->mapWidth || data->map[preFinishTile.y][preFinishTile.x] == 'p') && (preFinishTile.x != closestFinishTile.x))
+                {
+                    preFinishTile.x -= direction;
+                }
+
+                // --- Calcula o PONTO DEPOIS da chegada ---
+                postFinishTile = (Posicao){closestFinishTile.x - direction * AI_GATE_DISTANCE, closestFinishTile.y};
+                // Validação: Mesma lógica de recuo para o ponto posterior
+                while ((postFinishTile.x < 0 || postFinishTile.x >= data->mapWidth || data->map[postFinishTile.y][postFinishTile.x] == 'p') && (postFinishTile.x != closestFinishTile.x))
+                {
+                    postFinishTile.x += direction;
+                }
             }
-            else
-            { // Horizontal
-                preFinishTile = (Posicao){closestFinishTile.x, closestFinishTile.y + (data->correctCrossingIsPositive ? -1 : 1)};
-                postFinishTile = (Posicao){closestFinishTile.x, closestFinishTile.y};
+            else // Se a linha for Horizontal
+            {
+                int direction = data->correctCrossingIsPositive ? -1 : 1;
+
+                // --- Calcula o PONTO ANTES da chegada ---
+                preFinishTile = (Posicao){closestFinishTile.x, closestFinishTile.y + direction * AI_GATE_DISTANCE};
+                // Validação
+                while ((preFinishTile.y < 0 || preFinishTile.y >= data->mapHeight || data->map[preFinishTile.y][preFinishTile.x] == 'p') && (preFinishTile.y != closestFinishTile.y))
+                {
+                    preFinishTile.y -= direction;
+                }
+
+                // --- Calcula o PONTO DEPOIS da chegada ---
+                postFinishTile = (Posicao){closestFinishTile.x, closestFinishTile.y - direction * AI_GATE_DISTANCE};
+                // Validação
+                while ((postFinishTile.y < 0 || postFinishTile.y >= data->mapHeight || data->map[postFinishTile.y][postFinishTile.x] == 'p') && (postFinishTile.y != closestFinishTile.y))
+                {
+                    postFinishTile.y += direction;
+                }
             }
         }
 
