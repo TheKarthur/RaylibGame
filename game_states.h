@@ -1,14 +1,9 @@
-// game_states.h
 #ifndef GAME_STATES_H
 #define GAME_STATES_H
 
-#include <stdbool.h>   // Para o tipo bool
-#include <raylib.h>    // Para Color, Rectangle (mas raylib.h já é incluído via types.h para Vector2)
-#include "game_data.h" // Para a struct GameData
-#include "types.h"     // Para TILE_SIZE, Posicao (já incluído via game_data.h, mas por clareza)
+#include "game_data.h"
 
-// As dimensões da tela agora estão na GameData, não há mais globais externas aqui.
-
+// Enum para os diferentes estados/telas do jogo
 typedef enum
 {
     MENU,
@@ -16,20 +11,24 @@ typedef enum
     JOGO
 } TelaJogo;
 
-// Protótipos das funções de exibição (Mostrar)
+// --- Protótipos das Funções de Estado ---
+
+// Funções de exibição (Mostrar/Desenhar)
 void MostrarMenu(bool jogoIniciado, GameData *data);
 void MostrarMapa(GameData *data);
 void MostrarJogo(int mapaAtual, GameData *data);
 
-// Protótipos das funções de atualização (Atualizar)
+// Funções de atualização (Lógica)
 void AtualizarMenu(TelaJogo *telaAtual, bool jogoIniciado, GameData *data);
 void AtualizarMapa(TelaJogo *telaAtual, int *mapaAtual, bool *jogoIniciado, GameData *data);
 void AtualizarJogo(TelaJogo *telaAtual, GameData *data);
 
-// Função para reiniciar o estado do jogo (posições, vida, etc.)
+// --- Protótipos das Funções Auxiliares ---
+
+// Reinicia o estado do jogo (posições, vida, etc.) ao carregar um mapa
 void ReiniciarJogo(GameData *data);
 
-// Função auxiliar para verificar colisão de um retângulo com paredes do mapa
+// Verifica colisão de um retângulo com as paredes do mapa (usado por player.c e enemy.c)
 bool CheckCollisionWithMapWalls(Rectangle rect, GameData *data);
 
 #endif // GAME_STATES_H

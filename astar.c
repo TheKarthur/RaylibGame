@@ -101,14 +101,14 @@ bool FindPath(Posicao start, Posicao end, GameData *data, int enemyIndex, Posica
         {
             Posicao neighborPos = {currentNode->pos.x + neighbors[i].x, currentNode->pos.y + neighbors[i].y};
 
-            // Verifica se está fora do mapa ou se é uma parede física
             if (neighborPos.x < 0 || neighborPos.x >= mapWidth || neighborPos.y < 0 || neighborPos.y >= mapHeight)
                 continue;
             if (data->map[neighborPos.y][neighborPos.x] == 'p' || closedList[neighborPos.y][neighborPos.x])
                 continue;
 
-            // LÓGICA DA PAREDE VIRTUAL
-            // Se o inimigo está na Fase 1, a linha de chegada é uma parede
+            // --- LÓGICA DA PAREDE VIRTUAL MODIFICADA ---
+            // A parede virtual só é considerada se a flag 'ignoreVirtualWall' for falsa
+            // E o índice do inimigo for válido
             if (data->enemyAIState[enemyIndex] == AI_STATE_GOING_TO_PRE_FINISH)
             {
                 bool isNeighborOnFinishLine = false;

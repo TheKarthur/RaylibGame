@@ -11,6 +11,13 @@ typedef struct
     int y;
 } Posicao;
 
+typedef struct
+{
+    int id; // -1 para o jogador, 0 a numEnemies-1 para inimigos
+    int laps;
+    int distance; // Agora representa a distância percorrida na volta
+} RankingEntry;
+
 // Constantes globais que definem características do jogo (tamanho de mapa, velocidade)
 #define MAX_MAP_WIDTH 80
 #define MAX_MAP_HEIGHT 20
@@ -28,6 +35,6 @@ typedef struct
 #define MIN_SPEED_TO_TURN 0.2f
 #define LATERAL_GRIP_FACTOR 0.1f
 #define MAX_PATH_LENGTH 500
-#define AI_GATE_DISTANCE 5
+#define AI_GATE_DISTANCE 1
 
 #endif // TYPES_H
