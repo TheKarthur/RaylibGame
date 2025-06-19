@@ -1,8 +1,9 @@
 #include "player.h"
-#include "game_states.h" // Para CheckCollisionWithMapWalls
+#include "game_states.h"
+#include "utils.h" // <-- Incluído para usar GetOrdinalSuffix
+#include <stdio.h> // <-- Incluído para usar sprintf
 #include <math.h>
 
-// Função auxiliar para normalizar um ângulo para o intervalo [0, 360)
 static float NormalizeAngle(float angle)
 {
     angle = fmodf(angle, 360.0f);
@@ -10,8 +11,6 @@ static float NormalizeAngle(float angle)
         angle += 360.0f;
     return angle;
 }
-
-// A função Clamp foi removida daqui, pois não era utilizada.
 
 void AtualizarJogador(GameData *data)
 {
@@ -85,7 +84,6 @@ void DesenharJogador(GameData *data, float offsetX, float offsetY)
     Rectangle pDrawRect = {offsetX + data->playerPixelPos.x + playerOrigin.x, offsetY + data->playerPixelPos.y + playerOrigin.y, carWidth, carHeight};
     Color pColor = RED;
 
-    // Efeito visual de invencibilidade
     if (data->isInvincible)
     {
         pColor.a = (unsigned char)(fabsf(sinf(GetTime() * 20.0f)) * 128 + 127);
@@ -95,7 +93,21 @@ void DesenharJogador(GameData *data, float offsetX, float offsetY)
 
     if (data->debugMode)
     {
-        // Desenha a caixa de colisão AABB do jogador
         DrawRectangleLines(offsetX + data->playerPixelPos.x, offsetY + data->playerPixelPos.y, carWidth, carHeight, BLUE);
+    }
+
+    if (data->playerRank > 0)
+    {
+        char rankText[8];
+        sprintf(rankText, "%d%s", data->playerRank, GetOrdinalSuffix(data->playerRank));
+
+        int fontSize = 14;
+        int textWidth = MeasureText(rankText, fontSize);
+
+        float textX = offsetX + data->playerPixelPos.x + (carWidth / 2) - (textWidth / 2);
+        float textY = offsetY + data->playerPixelPos.y - 20;
+
+        DrawText(rankText, textX + 1, textY + 1, fontSize, BLACK);
+        DrawText(rankText, textX, textY, fontSize, GOLD);
     }
 }

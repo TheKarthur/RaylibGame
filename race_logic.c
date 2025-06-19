@@ -1,5 +1,7 @@
 #include "race_logic.h"
 #include <stdio.h>
+#include <raymath.h> // Adicionado para Vector2Distance
+#include <float.h>   // <-- CORREÇÃO: Include adicionado para FLT_MAX
 
 void AnalisarLinhaChegada(GameData *data)
 {
@@ -67,7 +69,6 @@ void AtualizarLogicaDeVoltas(GameData *data)
 {
     if (data->finishLineTileCoord == -1)
         return;
-
     float carWidth = TILE_SIZE * 0.8f;
     float carHeight = TILE_SIZE * 0.6f;
 
@@ -76,68 +77,54 @@ void AtualizarLogicaDeVoltas(GameData *data)
     int prevTileY = (int)((data->playerLastPixelPos.y + carHeight / 2) / TILE_SIZE);
     int currTileX = (int)((data->playerPixelPos.x + carWidth / 2) / TILE_SIZE);
     int currTileY = (int)((data->playerPixelPos.y + carHeight / 2) / TILE_SIZE);
-
-    bool crossedCorrectly = false;
-    bool crossedIncorrectly = false;
+    bool isPositiveCrossing = false;
+    bool isNegativeCrossing = false;
 
     if (data->finishLineIsVertical)
     {
         if (currTileY >= data->finishLineStart && currTileY <= data->finishLineEnd)
         {
             if (prevTileX < data->finishLineTileCoord && currTileX >= data->finishLineTileCoord)
-            {
-                if (data->correctCrossingIsPositive)
-                    crossedCorrectly = true;
-                else
-                    crossedIncorrectly = true;
-            }
+                isPositiveCrossing = true;
             else if (prevTileX > data->finishLineTileCoord && currTileX <= data->finishLineTileCoord)
-            {
-                if (data->correctCrossingIsPositive)
-                    crossedIncorrectly = true;
-                else
-                    crossedCorrectly = true;
-            }
+                isNegativeCrossing = true;
         }
     }
     else
-    { // Horizontal
+    {
         if (currTileX >= data->finishLineStart && currTileX <= data->finishLineEnd)
         {
             if (prevTileY < data->finishLineTileCoord && currTileY >= data->finishLineTileCoord)
-            {
-                if (data->correctCrossingIsPositive)
-                    crossedCorrectly = true;
-                else
-                    crossedIncorrectly = true;
-            }
+                isPositiveCrossing = true;
             else if (prevTileY > data->finishLineTileCoord && currTileY <= data->finishLineTileCoord)
-            {
-                if (data->correctCrossingIsPositive)
-                    crossedIncorrectly = true;
-                else
-                    crossedCorrectly = true;
-            }
+                isNegativeCrossing = true;
         }
     }
 
+    bool crossedCorrectly = (isPositiveCrossing && data->correctCrossingIsPositive) || (isNegativeCrossing && !data->correctCrossingIsPositive);
+    bool crossedIncorrectly = (isPositiveCrossing && !data->correctCrossingIsPositive) || (isNegativeCrossing && data->correctCrossingIsPositive);
+
     if (crossedCorrectly)
     {
-        data->voltasConcluidas++;
+        data->voltasConcluidas++; // Simplesmente incrementa a volta
+        data->playerPathRecalculateTimerForRanking = 1.0f;
         printf("JOGADOR completou a volta %d!\n", data->voltasConcluidas);
     }
     else if (crossedIncorrectly)
     {
-        if (data->voltasConcluidas > 0)
-        {
-            data->voltasConcluidas--;
-            printf("JOGADOR anulou uma volta!\n");
-        }
-        else
+        // A parede invisível só é ativa se o jogador AINDA não completou nenhuma volta
+        if (data->voltasConcluidas == 0)
         {
             printf("JOGADOR: Barreira invisivel ativada!\n");
             data->playerPixelPos = data->playerLastPixelPos;
             data->playerVelocity = (Vector2){0, 0};
+        }
+        else
+        {
+            // Se já tiver completado voltas, apenas anula uma
+            data->voltasConcluidas--;
+            data->playerPathRecalculateTimerForRanking = 1.0f;
+            printf("JOGADOR anulou uma volta!\n");
         }
     }
 
@@ -148,65 +135,49 @@ void AtualizarLogicaDeVoltas(GameData *data)
         prevTileY = (int)((data->enemyLastPixelPos[i].y + carHeight / 2) / TILE_SIZE);
         currTileX = (int)((data->enemyPixelPos[i].x + carWidth / 2) / TILE_SIZE);
         currTileY = (int)((data->enemyPixelPos[i].y + carHeight / 2) / TILE_SIZE);
-
-        crossedCorrectly = false;
-        crossedIncorrectly = false;
+        isPositiveCrossing = false;
+        isNegativeCrossing = false;
 
         if (data->finishLineIsVertical)
         {
             if (currTileY >= data->finishLineStart && currTileY <= data->finishLineEnd)
             {
                 if (prevTileX < data->finishLineTileCoord && currTileX >= data->finishLineTileCoord)
-                {
-                    if (data->correctCrossingIsPositive)
-                        crossedCorrectly = true;
-                    else
-                        crossedIncorrectly = true;
-                }
+                    isPositiveCrossing = true;
                 else if (prevTileX > data->finishLineTileCoord && currTileX <= data->finishLineTileCoord)
-                {
-                    if (data->correctCrossingIsPositive)
-                        crossedIncorrectly = true;
-                    else
-                        crossedCorrectly = true;
-                }
+                    isNegativeCrossing = true;
             }
         }
         else
-        { // Horizontal
+        {
             if (currTileX >= data->finishLineStart && currTileX <= data->finishLineEnd)
             {
                 if (prevTileY < data->finishLineTileCoord && currTileY >= data->finishLineTileCoord)
-                {
-                    if (data->correctCrossingIsPositive)
-                        crossedCorrectly = true;
-                    else
-                        crossedIncorrectly = true;
-                }
+                    isPositiveCrossing = true;
                 else if (prevTileY > data->finishLineTileCoord && currTileY <= data->finishLineTileCoord)
-                {
-                    if (data->correctCrossingIsPositive)
-                        crossedIncorrectly = true;
-                    else
-                        crossedCorrectly = true;
-                }
+                    isNegativeCrossing = true;
             }
         }
+
+        crossedCorrectly = (isPositiveCrossing && data->correctCrossingIsPositive) || (isNegativeCrossing && !data->correctCrossingIsPositive);
+        crossedIncorrectly = (isPositiveCrossing && !data->correctCrossingIsPositive) || (isNegativeCrossing && data->correctCrossingIsPositive);
 
         if (crossedCorrectly)
         {
             data->enemyVoltasConcluidas[i]++;
+            data->playerPathRecalculateTimerForRanking = 1.0f;
         }
         else if (crossedIncorrectly)
         {
-            if (data->enemyVoltasConcluidas[i] > 0)
-            {
-                data->enemyVoltasConcluidas[i]--;
-            }
-            else
+            if (data->enemyVoltasConcluidas[i] == 0)
             {
                 data->enemyPixelPos[i] = data->enemyLastPixelPos[i];
                 data->enemyVelocity[i] = (Vector2){0, 0};
+            }
+            else
+            {
+                data->enemyVoltasConcluidas[i]--;
+                data->playerPathRecalculateTimerForRanking = 1.0f;
             }
         }
     }

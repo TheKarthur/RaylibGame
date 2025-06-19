@@ -1,19 +1,15 @@
 #include "enemy.h"
-#include "game_states.h" // Para CheckCollisionWithMapWalls
+#include "game_states.h"
 #include "astar.h"
-#include <raymath.h> // Incluímos para usar Vector2... e a função Clamp da própria Raylib
+#include "utils.h"
+#include <stdio.h>
+#include <raymath.h>
 #include <math.h>
 #include <stdlib.h>
 #include <float.h>
 
-// --- FUNÇÕES AUXILIARES DA IA ---
+// A função Heuristic foi removida daqui, pois não era utilizada neste arquivo.
 
-static float Heuristic(Posicao a, Posicao b)
-{
-    return (float)(abs(a.x - b.x) + abs(a.y - b.y));
-}
-
-// Encontra o tile da linha de chegada mais próximo da posição do inimigo
 static Posicao FindClosestFinishLineTile(Posicao startPos, GameData *data)
 {
     Posicao closestTile = {-1, -1};
@@ -24,12 +20,11 @@ static Posicao FindClosestFinishLineTile(Posicao startPos, GameData *data)
         int x = data->finishLineTileCoord;
         for (int y = data->finishLineStart; y <= data->finishLineEnd; y++)
         {
-            Posicao finishTile = {x, y};
-            float distance = Heuristic(startPos, finishTile);
+            float distance = Vector2Distance((Vector2){(float)startPos.x, (float)startPos.y}, (Vector2){(float)x, (float)y});
             if (distance < minDistance)
             {
                 minDistance = distance;
-                closestTile = finishTile;
+                closestTile = (Posicao){x, y};
             }
         }
     }
@@ -38,19 +33,17 @@ static Posicao FindClosestFinishLineTile(Posicao startPos, GameData *data)
         int y = data->finishLineTileCoord;
         for (int x = data->finishLineStart; x <= data->finishLineEnd; x++)
         {
-            Posicao finishTile = {x, y};
-            float distance = Heuristic(startPos, finishTile);
+            float distance = Vector2Distance((Vector2){(float)startPos.x, (float)startPos.y}, (Vector2){(float)x, (float)y});
             if (distance < minDistance)
             {
                 minDistance = distance;
-                closestTile = finishTile;
+                closestTile = (Posicao){x, y};
             }
         }
     }
     return closestTile;
 }
 
-// Função auxiliar para normalizar um ângulo para o intervalo [0, 360)
 static float NormalizeAngle(float angle)
 {
     angle = fmodf(angle, 360.0f);
@@ -59,7 +52,7 @@ static float NormalizeAngle(float angle)
     return angle;
 }
 
-// A NOSSA FUNÇÃO Clamp FOI REMOVIDA DAQUI, POIS AGORA USAMOS A DE raymath.h
+// A função Clamp foi removida daqui para evitar conflito com a de raymath.h
 
 void AtualizarInimigos(GameData *data, float frameTime)
 {
@@ -74,7 +67,6 @@ void AtualizarInimigos(GameData *data, float frameTime)
         Posicao preFinishTile = {-1, -1};
         Posicao postFinishTile = {-1, -1};
 
-        // Calcula as posições dos portões de entrada e saída, com validação
         if (closestFinishTile.x != -1)
         {
             if (data->finishLineIsVertical)
@@ -107,11 +99,10 @@ void AtualizarInimigos(GameData *data, float frameTime)
             }
         }
 
-        // --- LÓGICA DE TRANSIÇÃO DE ESTADO DA IA ---
         if (data->enemyAIState[i] == AI_STATE_GOING_TO_PRE_FINISH && currentTile.x == preFinishTile.x && currentTile.y == preFinishTile.y)
         {
             data->enemyAIState[i] = AI_STATE_GOING_TO_POST_FINISH;
-            data->enemyPathRecalculateTimer[i] = 0; // Força recálculo
+            data->enemyPathRecalculateTimer[i] = 0;
         }
         else if (data->enemyAIState[i] == AI_STATE_GOING_TO_POST_FINISH)
         {
@@ -125,7 +116,7 @@ void AtualizarInimigos(GameData *data, float frameTime)
                 }
             }
             else
-            { // Horizontal
+            {
                 if ((data->correctCrossingIsPositive && currentTile.y > data->finishLineTileCoord) ||
                     (!data->correctCrossingIsPositive && currentTile.y < data->finishLineTileCoord))
                 {
@@ -135,17 +126,16 @@ void AtualizarInimigos(GameData *data, float frameTime)
             if (hasCrossed)
             {
                 data->enemyAIState[i] = AI_STATE_GOING_TO_PRE_FINISH;
-                data->enemyPathRecalculateTimer[i] = 0; // Força recálculo
+                data->enemyPathRecalculateTimer[i] = 0;
             }
         }
 
-        // --- RECALCULAR O CAMINHO (PATHFINDING) ---
         data->enemyPathRecalculateTimer[i] -= frameTime;
         bool needsNewPath = data->enemyPathRecalculateTimer[i] <= 0 || data->enemyPathSize[i] == 0 || data->enemyCurrentPathIndex[i] >= data->enemyPathSize[i];
 
         if (needsNewPath)
         {
-            data->enemyPathRecalculateTimer[i] = 0.5f; // Recalcula a cada 0.5 segundos
+            data->enemyPathRecalculateTimer[i] = 0.5f;
             Posicao startTile = currentTile;
             Posicao endTile = (data->enemyAIState[i] == AI_STATE_GOING_TO_PRE_FINISH) ? preFinishTile : postFinishTile;
 
@@ -166,7 +156,6 @@ void AtualizarInimigos(GameData *data, float frameTime)
             }
         }
 
-        // --- LÓGICA DE MOVIMENTO FÍSICO (SEGUE O CAMINHO) ---
         Vector2 targetPixelPos = data->enemyPixelPos[i];
         if (data->enemyPathSize[i] > 0 && data->enemyCurrentPathIndex[i] < data->enemyPathSize[i])
         {
@@ -213,7 +202,6 @@ void AtualizarInimigos(GameData *data, float frameTime)
             data->enemyVelocity[i] = Vector2Scale(Vector2Normalize(data->enemyVelocity[i]), maxEnemySpeed);
         }
 
-        // --- RESOLVER COLISÃO COM O MAPA ---
         data->enemyPixelPos[i].x += data->enemyVelocity[i].x;
         if (CheckCollisionWithMapWalls((Rectangle){data->enemyPixelPos[i].x, data->enemyPixelPos[i].y, carWidth, carHeight}, data))
         {
@@ -243,11 +231,25 @@ void DesenharInimigos(GameData *data, float offsetX, float offsetY)
         if (data->debugMode)
         {
             DrawRectangleLines(offsetX + data->enemyPixelPos[i].x, offsetY + data->enemyPixelPos[i].y, carWidth, carHeight, WHITE);
-            // Opcional: Desenhar o caminho do A*
             for (int p = 0; p < data->enemyPathSize[i]; p++)
             {
                 DrawRectangle(offsetX + data->enemyPath[i][p].x * TILE_SIZE, offsetY + data->enemyPath[i][p].y * TILE_SIZE, TILE_SIZE, TILE_SIZE, Fade(GREEN, 0.2f));
             }
+        }
+
+        if (data->enemyRank[i] > 0)
+        {
+            char rankText[8];
+            sprintf(rankText, "%d%s", data->enemyRank[i], GetOrdinalSuffix(data->enemyRank[i]));
+
+            int fontSize = 14;
+            int textWidth = MeasureText(rankText, fontSize);
+
+            float textX = offsetX + data->enemyPixelPos[i].x + (carWidth / 2) - (textWidth / 2);
+            float textY = offsetY + data->enemyPixelPos[i].y - 20;
+
+            DrawText(rankText, textX + 1, textY + 1, fontSize, BLACK);
+            DrawText(rankText, textX, textY, fontSize, LIGHTGRAY);
         }
     }
 }

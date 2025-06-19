@@ -5,11 +5,12 @@
 #include <string.h>
 #include <math.h>
 
-// --- NOVOS INCLUDES DOS MÓDULOS REATORADOS ---
+// --- INCLUDES DOS MÓDULOS DO JOGO ---
 #include "player.h"
 #include "enemy.h"
 #include "collision.h"
 #include "race_logic.h"
+#include "ranking.h"
 
 // --- FUNÇÕES DE EXIBIÇÃO (Mostrar/Desenhar) ---
 
@@ -76,10 +77,34 @@ void MostrarJogo(int mapaAtual, GameData *data)
     DrawText(vidaText, 10, data->screenHeight - 30, 20, RAYWHITE);
 
     char voltasText[30];
-    sprintf(voltasText, "Voltas: %d", data->voltasConcluidas);
+    int voltasParaMostrar = (data->voltasConcluidas < 0) ? 0 : data->voltasConcluidas;
+    sprintf(voltasText, "Voltas: %d", voltasParaMostrar);
     DrawText(voltasText, data->screenWidth - MeasureText(voltasText, 20) - 10, data->screenHeight - 30, 20, RAYWHITE);
 
     MostrarTextoCentral("Pressione BACKSPACE para voltar ao menu", data->screenHeight - 50, 24, GRAY, data->screenWidth);
+
+    // --- NOVO: Desenhar o Ranking ---
+    int participantCount = 1 + data->numEnemies;
+    DrawRectangle(10, 10, 200, 25 + (participantCount * 20), Fade(BLACK, 0.5f));
+    DrawText("RANKING", 20, 15, 20, YELLOW);
+
+    for (int i = 0; i < participantCount; i++)
+    {
+        char rankText[50];
+        char participantName[20]; // Usar um buffer local para o nome
+
+        if (data->ranking[i].isPlayer)
+        {
+            sprintf(participantName, "JOGADOR");
+        }
+        else
+        {
+            sprintf(participantName, "INIMIGO %d", data->ranking[i].id + 1);
+        }
+
+        sprintf(rankText, "%d. %s", data->ranking[i].rank, participantName);
+        DrawText(rankText, 20, 40 + (i * 20), 20, RAYWHITE);
+    }
 }
 
 // --- FUNÇÕES DE ATUALIZAÇÃO (Lógica) ---
@@ -113,12 +138,30 @@ void ReiniciarJogo(GameData *data)
         data->enemyAIState[i] = AI_STATE_GOING_TO_PRE_FINISH;
     }
 
+    // Reseta jogador
+    data->playerPixelPos.x = (float)data->posJogadorInicial.x * TILE_SIZE + (TILE_SIZE - carWidth) / 2.0f;
+    data->playerPixelPos.y = (float)data->posJogadorInicial.y * TILE_SIZE + (TILE_SIZE - carHeight) / 2.0f;
+    data->playerRank = 0;
+    // ...
+
+    // Reseta inimigos
+    for (int i = 0; i < data->numEnemies; i++)
+    {
+        data->enemyPixelPos[i].x = (float)data->posInimigoInicial[i].x * TILE_SIZE + (TILE_SIZE - carWidth) / 2.0f;
+        data->enemyPixelPos[i].y = (float)data->posInimigoInicial[i].y * TILE_SIZE + (TILE_SIZE - carHeight) / 2.0f;
+        data->enemyRank[i] = 0;
+    }
+
     // Reseta estado geral do jogo
     data->isInvincible = false;
     data->invincibilityTimer = 0.0f;
     data->damageCooldownTimer = 0.5f;
+    // --- NOVAS INICIALIZAÇÕES PARA O RANKING DO JOGADOR ---
+    data->playerPathSizeForRanking = 0;
+    data->playerPathRecalculateTimerForRanking = 0.0f; // Força o cálculo no primeiro frame
+    data->playerCurrentPathIndexForRanking = 0;
+    data->playerVirtualState = AI_STATE_GOING_TO_POST_FINISH;
 
-    // --- LÓGICA DE ANÁLISE DO MAPA DELEGADA ---
     AnalisarLinhaChegada(data);
 
     data->playerLastPixelPos = data->playerPixelPos;
@@ -181,6 +224,7 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
     AtualizarInimigos(data, frameTime);
     VerificarE_ResolverColisoesEntreCarros(data);
     AtualizarLogicaDeVoltas(data);
+    AtualizarRanking(data);
 
     // 2. Atualiza timers globais
     if (data->isInvincible)
@@ -194,7 +238,6 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
     // 3. Verifica condições de fim de jogo
     if (data->vidaJogador <= 0)
     {
-        // TODO: Mudar para uma tela de "Game Over" em vez de voltar direto ao menu
         *telaAtual = MENU;
         return;
     }
@@ -210,7 +253,6 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
 
 bool CheckCollisionWithMapWalls(Rectangle rect, GameData *data)
 {
-    // Converte posição em pixels para coordenadas de tile
     int startX = (int)floorf(rect.x / TILE_SIZE);
     int endX = (int)floorf((rect.x + rect.width - 0.001f) / TILE_SIZE);
     int startY = (int)floorf(rect.y / TILE_SIZE);
@@ -220,19 +262,16 @@ bool CheckCollisionWithMapWalls(Rectangle rect, GameData *data)
     {
         for (int x = startX; x <= endX; x++)
         {
-            // Garante que não estamos checando fora dos limites do mapa
             if (x < 0 || x >= data->mapWidth || y < 0 || y >= data->mapHeight)
                 continue;
 
-            // Se o tile é uma parede 'p'...
             if (data->map[y][x] == 'p')
             {
-                // ...cria um retângulo para o tile e checa a colisão
                 Rectangle wallRect = {(float)x * TILE_SIZE, (float)y * TILE_SIZE, TILE_SIZE, TILE_SIZE};
                 if (CheckCollisionRecs(rect, wallRect))
-                    return true; // Colisão detectada
+                    return true;
             }
         }
     }
-    return false; // Nenhuma colisão
+    return false;
 }

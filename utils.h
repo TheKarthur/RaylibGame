@@ -1,10 +1,9 @@
-// utils.h
 #ifndef UTILS_H
 #define UTILS_H
 
-#include <raylib.h> // Porque MostrarTextoCentral usa tipos da raylib
+#include <raylib.h>
 
-// Prototipo da funcao utilitaria
 void MostrarTextoCentral(const char *texto, int y, int fontSize, Color cor, int screenWidth);
+const char *GetOrdinalSuffix(int number); // <-- NOVA FUNÇÃO
 
 #endif // UTILS_H

@@ -6,11 +6,11 @@
 // Estrutura para cada nó (tile) no nosso mapa de busca
 typedef struct AStarNode
 {
-    Posicao pos;              // Posição (x, y) do nó no grid
-    float gCost;              // Custo do caminho desde o início até este nó
-    float hCost;              // Custo heurístico (estimado) deste nó até o fim
-    float fCost;              // Custo total (gCost + hCost)
-    struct AStarNode *parent; // Nó pai, para reconstruir o caminho
+    Posicao pos;
+    float gCost;
+    float hCost;
+    float fCost;
+    struct AStarNode *parent;
 } AStarNode;
 
 // Função de heurística: Distância de Manhattan
@@ -31,7 +31,6 @@ bool FindPath(Posicao start, Posicao end, GameData *data, int enemyIndex, Posica
     int mapWidth = data->mapWidth;
     int mapHeight = data->mapHeight;
 
-    // Inicializa todos os nós
     for (int y = 0; y < mapHeight; y++)
     {
         for (int x = 0; x < mapWidth; x++)
@@ -44,18 +43,22 @@ bool FindPath(Posicao start, Posicao end, GameData *data, int enemyIndex, Posica
         }
     }
 
-    // Configura o nó inicial
+    // Validação para evitar crash se o ponto de partida estiver fora do mapa
+    if (start.y < 0 || start.y >= mapHeight || start.x < 0 || start.x >= mapWidth)
+    {
+        *pathSize = 0;
+        return false;
+    }
+
     AStarNode *startNode = &allNodes[start.y][start.x];
     startNode->gCost = 0;
     startNode->hCost = Heuristic(start, end);
     startNode->fCost = startNode->gCost + startNode->hCost;
-
     openList[openListCount++] = startNode;
 
     // 2. Loop Principal
     while (openListCount > 0)
     {
-        // Encontra o nó com o menor fCost na openList
         int currentIndex = 0;
         for (int i = 1; i < openListCount; i++)
         {
@@ -66,14 +69,12 @@ bool FindPath(Posicao start, Posicao end, GameData *data, int enemyIndex, Posica
         }
         AStarNode *currentNode = openList[currentIndex];
 
-        // Remove o nó atual da openList e o adiciona na closedList
         openList[currentIndex] = openList[--openListCount];
         closedList[currentNode->pos.y][currentNode->pos.x] = true;
 
         // 3. Chegou ao Fim?
         if (currentNode->pos.x == end.x && currentNode->pos.y == end.y)
         {
-            // Reconstrói o caminho de trás para frente
             AStarNode *temp = currentNode;
             int count = 0;
             while (temp != NULL)
@@ -84,7 +85,6 @@ bool FindPath(Posicao start, Posicao end, GameData *data, int enemyIndex, Posica
                 }
                 temp = temp->parent;
             }
-            // Inverte o caminho para ter a ordem correta (start -> end)
             *pathSize = count;
             for (int i = 0; i < count / 2; i++)
             {
@@ -106,10 +106,21 @@ bool FindPath(Posicao start, Posicao end, GameData *data, int enemyIndex, Posica
             if (data->map[neighborPos.y][neighborPos.x] == 'p' || closedList[neighborPos.y][neighborPos.x])
                 continue;
 
-            // --- LÓGICA DA PAREDE VIRTUAL MODIFICADA ---
-            // A parede virtual só é considerada se a flag 'ignoreVirtualWall' for falsa
-            // E o índice do inimigo for válido
-            if (data->enemyAIState[enemyIndex] == AI_STATE_GOING_TO_PRE_FINISH)
+            // --- LÓGICA DA PAREDE VIRTUAL ATUALIZADA ---
+
+            // 1. Determina o estado efetivo do participante (seja inimigo ou jogador)
+            EnemyAIState effectiveState;
+            if (enemyIndex >= 0)
+            {
+                effectiveState = data->enemyAIState[enemyIndex];
+            }
+            else
+            { // É o jogador
+                effectiveState = data->playerVirtualState;
+            }
+
+            // 2. Aplica a parede virtual se o estado for de pré-chegada
+            if (effectiveState == AI_STATE_GOING_TO_PRE_FINISH)
             {
                 bool isNeighborOnFinishLine = false;
                 if (data->finishLineIsVertical)
