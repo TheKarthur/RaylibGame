@@ -2,6 +2,7 @@
 #include <stdio.h>   // Para printf
 #include <stdbool.h> // Para o tipo bool
 #include <raylib.h>  // Para as funções da Raylib (InitWindow, SetTargetFPS, etc.)
+#include <math.h> // Adicionado para fminf
 
 // Inclusões dos módulos do seu jogo
 #include "game_states.h" // Funções de estado do jogo (Mostrar/Atualizar telas)
@@ -16,11 +17,20 @@ int main(void)
 
     // --- CONFIGURAÇÃO PARA TELA CHEIA ---
     // 1. Define a flag de tela cheia
-    // SetConfigFlags(FLAG_FULLSCREEN_MODE);
+    SetConfigFlags(FLAG_FULLSCREEN_MODE);
 
     // 2. Obtém as dimensões do monitor principal
-    gameData.screenWidth = 1600;
-    gameData.screenHeight = 900;
+    gameData.screenWidth = 1366;
+    gameData.screenHeight = 768;
+
+    // CONTROLE DO MODO DEBUG:
+    gameData.debugMode = true; //-- Altere para 'false' para DESABILITAR os retângulos de colisão e outros visuais de debug.
+                               //     Mantenha 'true' para ativá-los durante o desenvolvimento.
+
+    float tileSizeX = (float)gameData.screenWidth / MAX_MAP_WIDTH;
+    float tileSizeY = (float)gameData.screenHeight / MAX_MAP_HEIGHT;
+
+    gameData.tileSize = fminf(tileSizeX, tileSizeY);
 
     // Inicializa a janela da Raylib usando as dimensões do monitor
     InitWindow(gameData.screenWidth, gameData.screenHeight, "RaylibGame"); // Título atualizado
@@ -33,19 +43,14 @@ int main(void)
 
     // --- Inicializações INICIAIS para os membros de GameData ---
     // Estes serão resetados completamente por ReiniciarJogo quando um mapa for carregado.
-    // Mas é uma boa prática inicializá-los aqui para garantir valores conhecidos no início do programa.
     gameData.mapWidth = 0;
     gameData.mapHeight = 0;
     gameData.posJogadorInicial = (Posicao){-1, -1};
-    // posInimigoInicial agora é um array e numEnemies será lido do mapa
     gameData.numEnemies = 0;
-
-    // Posições em pixels, rotação e velocidade dos carros
     gameData.playerPixelPos = (Vector2){0.0f, 0.0f};
     gameData.playerRotation = 0.0f;
     gameData.playerVelocity = (Vector2){0.0f, 0.0f};
-    // enemyPixelPos, enemyRotation, enemyVelocity serão arrays inicializados no loop de inimigos em ReiniciarJogo
-    // Mas uma inicialização base de 0 aqui é bom para o array
+
     for (int i = 0; i < MAX_ENEMIES; i++)
     {
         gameData.enemyPixelPos[i] = (Vector2){0.0f, 0.0f};
@@ -54,31 +59,18 @@ int main(void)
         gameData.posInimigoInicial[i] = (Posicao){-1, -1}; // Inicializa as posições iniciais do array
     }
 
-    // Flags de controle de movimento do jogador
     gameData.playerMovingForward = false;
     gameData.playerMovingBackward = false;
     gameData.playerTurningLeft = false;
     gameData.playerTurningRight = false;
-
-    // Flag da linha de chegada
     gameData.playerOnFinishLine = false;
-
-    // Variáveis de jogo
     gameData.vidaJogador = 0;      // Será setado para 100 por ReiniciarJogo
     gameData.voltasConcluidas = 0; // Será setado para 0 por ReiniciarJogo
-
-    // Variáveis de invencibilidade
     gameData.invincibilityTimer = 0.0f;
     gameData.invincibilityDuration = 1.0f; // Duração padrão da invencibilidade
     gameData.isInvincible = false;
-
-    // Variáveis de cooldown de dano
     gameData.damageCooldownTimer = 0.0f;
     gameData.damageCooldownDuration = 0.5f;
-
-    // CONTROLE DO MODO DEBUG:
-    gameData.debugMode = true; // <-- Altere para 'false' para DESABILITAR os retângulos de colisão e outros visuais de debug.
-                               //     Mantenha 'true' para ativá-los durante o desenvolvimento.
 
     // TODO: Carregar texturas do jogo aqui (ex: texturas dos carros, dos tiles)
     // Exemplo: Texture2D playerTexture = LoadTexture("resources/player.png");

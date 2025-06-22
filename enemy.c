@@ -56,12 +56,12 @@ static float NormalizeAngle(float angle)
 
 void AtualizarInimigos(GameData *data, float frameTime)
 {
-    float carWidth = TILE_SIZE * 0.8f;
-    float carHeight = TILE_SIZE * 0.6f;
+    float carWidth = data->tileSize * 0.8f;
+    float carHeight = data->tileSize * 0.6f;
 
     for (int i = 0; i < data->numEnemies; i++)
     {
-        Posicao currentTile = {(int)((data->enemyPixelPos[i].x + carWidth / 2) / TILE_SIZE), (int)((data->enemyPixelPos[i].y + carHeight / 2) / TILE_SIZE)};
+        Posicao currentTile = {(int)((data->enemyPixelPos[i].x + carWidth / 2) / data->tileSize), (int)((data->enemyPixelPos[i].y + carHeight / 2) / data->tileSize)};
         Posicao closestFinishTile = FindClosestFinishLineTile(currentTile, data);
 
         Posicao preFinishTile = {-1, -1};
@@ -160,11 +160,11 @@ void AtualizarInimigos(GameData *data, float frameTime)
         if (data->enemyPathSize[i] > 0 && data->enemyCurrentPathIndex[i] < data->enemyPathSize[i])
         {
             Posicao nextWaypoint = data->enemyPath[i][data->enemyCurrentPathIndex[i]];
-            targetPixelPos.x = (float)nextWaypoint.x * TILE_SIZE + (TILE_SIZE - carWidth) / 2.0f;
-            targetPixelPos.y = (float)nextWaypoint.y * TILE_SIZE + (TILE_SIZE - carHeight) / 2.0f;
+            targetPixelPos.x = (float)nextWaypoint.x * data->tileSize + (data->tileSize - carWidth) / 2.0f;
+            targetPixelPos.y = (float)nextWaypoint.y * data->tileSize + (data->tileSize - carHeight) / 2.0f;
 
             float distToWaypoint = Vector2Distance(data->enemyPixelPos[i], targetPixelPos);
-            if (distToWaypoint < TILE_SIZE * 0.8f)
+            if (distToWaypoint < data->tileSize * 0.8f)
             {
                 data->enemyCurrentPathIndex[i]++;
             }
@@ -174,7 +174,7 @@ void AtualizarInimigos(GameData *data, float frameTime)
         float distance = Vector2Length(directionToTarget);
         float enemySpeed = Vector2Length(data->enemyVelocity[i]);
 
-        if (distance > TILE_SIZE * 0.1f)
+        if (distance > data->tileSize * 0.1f)
         {
             float targetAngle = NormalizeAngle(atan2f(directionToTarget.y, directionToTarget.x) * RAD2DEG);
             float angleDiff = targetAngle - data->enemyRotation[i];
@@ -219,8 +219,8 @@ void AtualizarInimigos(GameData *data, float frameTime)
 
 void DesenharInimigos(GameData *data, float offsetX, float offsetY)
 {
-    float carWidth = TILE_SIZE * 0.8f;
-    float carHeight = TILE_SIZE * 0.6f;
+    float carWidth = data->tileSize * 0.8f;
+    float carHeight = data->tileSize * 0.6f;
 
     for (int i = 0; i < data->numEnemies; i++)
     {
@@ -233,7 +233,7 @@ void DesenharInimigos(GameData *data, float offsetX, float offsetY)
             DrawRectangleLines(offsetX + data->enemyPixelPos[i].x, offsetY + data->enemyPixelPos[i].y, carWidth, carHeight, WHITE);
             for (int p = 0; p < data->enemyPathSize[i]; p++)
             {
-                DrawRectangle(offsetX + data->enemyPath[i][p].x * TILE_SIZE, offsetY + data->enemyPath[i][p].y * TILE_SIZE, TILE_SIZE, TILE_SIZE, Fade(GREEN, 0.2f));
+                DrawRectangle(offsetX + data->enemyPath[i][p].x * data->tileSize, offsetY + data->enemyPath[i][p].y * data->tileSize, data->tileSize, data->tileSize, Fade(GREEN, 0.2f));
             }
         }
 

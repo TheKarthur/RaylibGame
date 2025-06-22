@@ -68,8 +68,8 @@ void AnalisarLinhaChegada(GameData *data)
 void AtualizarLogicaDeVoltas(GameData *data)
 {
     if (data->finishLineTileCoord == -1) return;
-    float carWidth = TILE_SIZE * 0.8f;
-    float carHeight = TILE_SIZE * 0.6f;
+    float carWidth = data->tileSize * 0.8f;
+    float carHeight = data->tileSize * 0.6f;
 
     // Define as "linhas de gatilho" de entrada e saída
     int entryLineCoord = data->finishLineIsVertical ? data->finishLineTileCoord - 1 : data->finishLineTileCoord - 1;
@@ -81,10 +81,10 @@ void AtualizarLogicaDeVoltas(GameData *data)
     int incorrectExitLine = entryLineCoord;
 
     // --- MÁQUINA DE ESTADOS PARA O JOGADOR ---
-    int prevTileX = (int)((data->playerLastPixelPos.x + carWidth / 2) / TILE_SIZE);
-    int prevTileY = (int)((data->playerLastPixelPos.y + carHeight / 2) / TILE_SIZE);
-    int currTileX = (int)((data->playerPixelPos.x + carWidth / 2) / TILE_SIZE);
-    int currTileY = (int)((data->playerPixelPos.y + carHeight / 2) / TILE_SIZE);
+    int prevTileX = (int)((data->playerLastPixelPos.x + carWidth / 2) / data->tileSize);
+    int prevTileY = (int)((data->playerLastPixelPos.y + carHeight / 2) / data->tileSize);
+    int currTileX = (int)((data->playerPixelPos.x + carWidth / 2) / data->tileSize);
+    int currTileY = (int)((data->playerPixelPos.y + carHeight / 2) / data->tileSize);
 
     // Detecta os quatro eventos de travessia possíveis
     bool crossedEntryCorrectly = false, crossedExitCorrectly = false;
@@ -145,10 +145,10 @@ void AtualizarLogicaDeVoltas(GameData *data)
     // --- MÁQUINA DE ESTADOS PARA OS INIMIGOS ---
     for (int i = 0; i < data->numEnemies; i++)
     {
-        prevTileX = (int)((data->enemyLastPixelPos[i].x + carWidth / 2) / TILE_SIZE);
-        prevTileY = (int)((data->enemyLastPixelPos[i].y + carHeight / 2) / TILE_SIZE);
-        currTileX = (int)((data->enemyPixelPos[i].x + carWidth / 2) / TILE_SIZE);
-        currTileY = (int)((data->enemyPixelPos[i].y + carHeight / 2) / TILE_SIZE);
+        prevTileX = (int)((data->enemyLastPixelPos[i].x + carWidth / 2) / data->tileSize);
+        prevTileY = (int)((data->enemyLastPixelPos[i].y + carHeight / 2) / data->tileSize);
+        currTileX = (int)((data->enemyPixelPos[i].x + carWidth / 2) / data->tileSize);
+        currTileY = (int)((data->enemyPixelPos[i].y + carHeight / 2) / data->tileSize);
 
         crossedEntryCorrectly = false; crossedExitCorrectly = false;
         crossedEntryIncorrectly = false; crossedExitIncorrectly = false;

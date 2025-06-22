@@ -3,8 +3,8 @@
 
 void VerificarE_ResolverColisoesEntreCarros(GameData *data)
 {
-    float carWidth = TILE_SIZE * 0.8f;
-    float carHeight = TILE_SIZE * 0.6f;
+    float carWidth = data->tileSize * 0.8f;
+    float carHeight = data->tileSize * 0.6f;
 
     // --- Colisão Jogador vs Inimigos ---
     for (int i = 0; i < data->numEnemies; i++)

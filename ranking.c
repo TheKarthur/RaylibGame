@@ -73,7 +73,7 @@ void AtualizarRanking(GameData *data)
         int participantCount = 1 + data->numEnemies;
         ParticipantData participants[participantCount];
 
-        Posicao playerCurrentTilePos = (Posicao){(int)(data->playerPixelPos.x / TILE_SIZE), (int)(data->playerPixelPos.y / TILE_SIZE)};
+        Posicao playerCurrentTilePos = (Posicao){(int)(data->playerPixelPos.x / data->tileSize), (int)(data->playerPixelPos.y / data->tileSize)};
 
         Posicao closestFinishTile = FindClosestFinishLineTile(playerCurrentTilePos, data);
         Posicao preFinishTile = {-1, -1}, postFinishTile = {-1, -1};
@@ -98,8 +98,8 @@ void AtualizarRanking(GameData *data)
         if (preFinishTile.x != -1 && postFinishTile.x != -1)
         {
             // Usa o quadrado da distância (mais rápido que a raiz quadrada) para comparar
-            Vector2 preFinishPixelPos = {(float)preFinishTile.x * TILE_SIZE, (float)preFinishTile.y * TILE_SIZE};
-            Vector2 postFinishPixelPos = {(float)postFinishTile.x * TILE_SIZE, (float)postFinishTile.y * TILE_SIZE};
+            Vector2 preFinishPixelPos = {(float)preFinishTile.x * data->tileSize, (float)preFinishTile.y * data->tileSize};
+            Vector2 postFinishPixelPos = {(float)postFinishTile.x * data->tileSize, (float)postFinishTile.y * data->tileSize};
 
             float distToPreSq = Vector2DistanceSqr(data->playerPixelPos, preFinishPixelPos);
             float distToPostSq = Vector2DistanceSqr(data->playerPixelPos, postFinishPixelPos);
@@ -125,7 +125,7 @@ void AtualizarRanking(GameData *data)
             int closestNodeIndex = data->playerCurrentPathIndexForRanking;
             for (int p = data->playerCurrentPathIndexForRanking; p < data->playerPathSizeForRanking; p++)
             {
-                Vector2 nodePixelPos = {(float)data->playerPathForRanking[p].x * TILE_SIZE + (TILE_SIZE / 2.0f), (float)data->playerPathForRanking[p].y * TILE_SIZE + (TILE_SIZE / 2.0f)};
+                Vector2 nodePixelPos = {(float)data->playerPathForRanking[p].x * data->tileSize + (data->tileSize / 2.0f), (float)data->playerPathForRanking[p].y * data->tileSize + (data->tileSize / 2.0f)};
                 float distance = Vector2Distance(data->playerPixelPos, nodePixelPos);
                 if (distance < minDistance)
                 {

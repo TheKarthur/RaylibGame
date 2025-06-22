@@ -36,8 +36,8 @@ void MostrarMapa(GameData *data)
 void MostrarJogo(int mapaAtual, GameData *data)
 {
     // Calcula o offset para centralizar o mapa na tela
-    float mapaTotalLarguraPx = (float)data->mapWidth * TILE_SIZE;
-    float mapaTotalAlturaPx = (float)data->mapHeight * TILE_SIZE;
+    float mapaTotalLarguraPx = (float)data->mapWidth * data->tileSize;
+    float mapaTotalAlturaPx = (float)data->mapHeight * data->tileSize;
     float offsetX = (data->screenWidth - mapaTotalLarguraPx) / 2.0f;
     float offsetY = (data->screenHeight - mapaTotalAlturaPx) / 2.0f;
 
@@ -46,7 +46,7 @@ void MostrarJogo(int mapaAtual, GameData *data)
     {
         for (int x = 0; x < data->mapWidth; x++)
         {
-            Rectangle dRect = {offsetX + (float)x * TILE_SIZE, offsetY + (float)y * TILE_SIZE, TILE_SIZE, TILE_SIZE};
+            Rectangle dRect = {offsetX + (float)x * data->tileSize, offsetY + (float)y * data->tileSize, data->tileSize, data->tileSize};
             char tileChar = data->map[y][x];
             Color tileColor = LIGHTGRAY; // Cor padrão da pista
             switch (tileChar)
@@ -61,8 +61,8 @@ void MostrarJogo(int mapaAtual, GameData *data)
             DrawRectangleRec(dRect, tileColor);
             if (tileChar == 'L')
             { // Desenha 'X' na linha de chegada
-                DrawLine((int)dRect.x, (int)dRect.y, (int)dRect.x + TILE_SIZE, (int)dRect.y + TILE_SIZE, BLACK);
-                DrawLine((int)dRect.x, (int)dRect.y + TILE_SIZE, (int)dRect.x + TILE_SIZE, (int)dRect.y, BLACK);
+                DrawLine((int)dRect.x, (int)dRect.y, (int)dRect.x + data->tileSize, (int)dRect.y + data->tileSize, BLACK);
+                DrawLine((int)dRect.x, (int)dRect.y + data->tileSize, (int)dRect.x + data->tileSize, (int)dRect.y, BLACK);
             }
         }
     }
@@ -111,26 +111,26 @@ void MostrarJogo(int mapaAtual, GameData *data)
 
 void ReiniciarJogo(GameData *data)
 {
-    float carWidth = TILE_SIZE * 0.8f;
-    float carHeight = TILE_SIZE * 0.6f;
+    float carWidth = data->tileSize * 0.8f;
+    float carHeight = data->tileSize * 0.6f;
 
     // Reseta jogador
-    data->playerPixelPos.x = (float)data->posJogadorInicial.x * TILE_SIZE + (TILE_SIZE - carWidth) / 2.0f;
-    data->playerPixelPos.y = (float)data->posJogadorInicial.y * TILE_SIZE + (TILE_SIZE - carHeight) / 2.0f;
+    data->playerPixelPos.x = (float)data->posJogadorInicial.x * data->tileSize + (data->tileSize - carWidth) / 2.0f;
+    data->playerPixelPos.y = (float)data->posJogadorInicial.y * data->tileSize + (data->tileSize - carHeight) / 2.0f;
     data->playerRotation = 0.0f;
     data->playerVelocity = (Vector2){0.0f, 0.0f};
     data->vidaJogador = 100;
     data->voltasConcluidas = 0;
     data->playerLapState = LAP_STATE_AWAY;
-    data->playerPixelPos.x = (float)data->posJogadorInicial.x * TILE_SIZE + (TILE_SIZE - carWidth) / 2.0f;
-    data->playerPixelPos.y = (float)data->posJogadorInicial.y * TILE_SIZE + (TILE_SIZE - carHeight) / 2.0f;
+    data->playerPixelPos.x = (float)data->posJogadorInicial.x * data->tileSize + (data->tileSize - carWidth) / 2.0f;
+    data->playerPixelPos.y = (float)data->posJogadorInicial.y * data->tileSize + (data->tileSize - carHeight) / 2.0f;
     data->playerRank = 0;
 
     // Reseta inimigos
     for (int i = 0; i < data->numEnemies; i++)
     {
-        data->enemyPixelPos[i].x = (float)data->posInimigoInicial[i].x * TILE_SIZE + (TILE_SIZE - carWidth) / 2.0f;
-        data->enemyPixelPos[i].y = (float)data->posInimigoInicial[i].y * TILE_SIZE + (TILE_SIZE - carHeight) / 2.0f;
+        data->enemyPixelPos[i].x = (float)data->posInimigoInicial[i].x * data->tileSize + (data->tileSize - carWidth) / 2.0f;
+        data->enemyPixelPos[i].y = (float)data->posInimigoInicial[i].y * data->tileSize + (data->tileSize - carHeight) / 2.0f;
         data->enemyRotation[i] = 0.0f;
         data->enemyVelocity[i] = (Vector2){0.0f, 0.0f};
         data->enemySpeedMultiplier[i] = 0.5f + ((float)rand() / (float)RAND_MAX) * 0.5f;
@@ -141,8 +141,8 @@ void ReiniciarJogo(GameData *data)
         data->enemyPathRecalculateTimer[i] = 0.0f;
         data->enemyAIState[i] = AI_STATE_GOING_TO_PRE_FINISH;
         data->enemyLapState[i] = LAP_STATE_AWAY;
-        data->enemyPixelPos[i].x = (float)data->posInimigoInicial[i].x * TILE_SIZE + (TILE_SIZE - carWidth) / 2.0f;
-        data->enemyPixelPos[i].y = (float)data->posInimigoInicial[i].y * TILE_SIZE + (TILE_SIZE - carHeight) / 2.0f;
+        data->enemyPixelPos[i].x = (float)data->posInimigoInicial[i].x * data->tileSize + (data->tileSize - carWidth) / 2.0f;
+        data->enemyPixelPos[i].y = (float)data->posInimigoInicial[i].y * data->tileSize + (data->tileSize - carHeight) / 2.0f;
         data->enemyRank[i] = 0;
     }
 
@@ -247,10 +247,10 @@ void AtualizarJogo(TelaJogo *telaAtual, GameData *data)
 
 bool CheckCollisionWithMapWalls(Rectangle rect, GameData *data)
 {
-    int startX = (int)floorf(rect.x / TILE_SIZE);
-    int endX = (int)floorf((rect.x + rect.width - 0.001f) / TILE_SIZE);
-    int startY = (int)floorf(rect.y / TILE_SIZE);
-    int endY = (int)floorf((rect.y + rect.height - 0.001f) / TILE_SIZE);
+    int startX = (int)floorf(rect.x / data->tileSize);
+    int endX = (int)floorf((rect.x + rect.width - 0.001f) / data->tileSize);
+    int startY = (int)floorf(rect.y / data->tileSize);
+    int endY = (int)floorf((rect.y + rect.height - 0.001f) / data->tileSize);
 
     for (int y = startY; y <= endY; y++)
     {
@@ -261,7 +261,7 @@ bool CheckCollisionWithMapWalls(Rectangle rect, GameData *data)
 
             if (data->map[y][x] == 'p')
             {
-                Rectangle wallRect = {(float)x * TILE_SIZE, (float)y * TILE_SIZE, TILE_SIZE, TILE_SIZE};
+                Rectangle wallRect = {(float)x * data->tileSize, (float)y * data->tileSize, data->tileSize, data->tileSize};
                 if (CheckCollisionRecs(rect, wallRect))
                     return true;
             }

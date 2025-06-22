@@ -21,7 +21,7 @@ typedef struct
 // Constantes globais que definem características do jogo (tamanho de mapa, velocidade)
 #define MAX_MAP_WIDTH 80
 #define MAX_MAP_HEIGHT 20
-#define TILE_SIZE 20 // Tamanho em pixels de cada tile
+//#define TILE_SIZE 20 // Tamanho em pixels de cada tile
 
 #define ENEMY_SPEED_MULTIPLIER 1.0f // Multiplicador para a velocidade do inimigo
 

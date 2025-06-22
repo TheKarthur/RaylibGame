@@ -14,8 +14,8 @@ static float NormalizeAngle(float angle)
 
 void AtualizarJogador(GameData *data)
 {
-    float carWidth = TILE_SIZE * 0.8f;
-    float carHeight = TILE_SIZE * 0.6f;
+    float carWidth = data->tileSize * 0.8f;
+    float carHeight = data->tileSize * 0.6f;
 
     // --- PROCESSAR INPUTS ---
     data->playerTurningLeft = IsKeyDown(KEY_LEFT);
@@ -77,8 +77,8 @@ void AtualizarJogador(GameData *data)
 
 void DesenharJogador(GameData *data, float offsetX, float offsetY)
 {
-    float carWidth = TILE_SIZE * 0.8f;
-    float carHeight = TILE_SIZE * 0.6f;
+    float carWidth = data->tileSize * 0.8f;
+    float carHeight = data->tileSize * 0.6f;
 
     Vector2 playerOrigin = {carWidth / 2.0f, carHeight / 2.0f};
     Rectangle pDrawRect = {offsetX + data->playerPixelPos.x + playerOrigin.x, offsetY + data->playerPixelPos.y + playerOrigin.y, carWidth, carHeight};

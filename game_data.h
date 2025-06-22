@@ -37,7 +37,8 @@ typedef struct
     Posicao posJogadorInicial;
     Posicao posInimigoInicial[MAX_ENEMIES];
     int numEnemies;
-
+    float tileSize;
+    
     // Jogador
     Vector2 playerPixelPos;
     float playerRotation;
