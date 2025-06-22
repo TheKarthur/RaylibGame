@@ -20,6 +20,14 @@ typedef struct
     int rank;
 } RankResult;
 
+typedef enum {
+    LAP_STATE_AWAY,
+    LAP_STATE_ENTERED_CORRECTLY,
+    LAP_STATE_EXITED_CORRECTLY,
+    LAP_STATE_ENTERED_INCORRECTLY,
+    LAP_STATE_EXITED_INCORRECTLY
+} LapState;
+
 typedef struct
 {
     // Mapa
@@ -42,6 +50,7 @@ typedef struct
     int vidaJogador;
     int voltasConcluidas;
     Vector2 playerLastPixelPos;
+    LapState playerLapState;
 
     // IA e Ranking do Jogador
     int playerRank; // Rank atual do jogador
@@ -58,7 +67,8 @@ typedef struct
     float enemySpeedMultiplier[MAX_ENEMIES];
     int enemyVoltasConcluidas[MAX_ENEMIES];
     Vector2 enemyLastPixelPos[MAX_ENEMIES];
-    int enemyRank[MAX_ENEMIES]; // Rank atual de cada inimigo
+    int enemyRank[MAX_ENEMIES]; 
+    LapState enemyLapState[MAX_ENEMIES];
 
     // IA dos Inimigos (A*)
     Posicao enemyPath[MAX_ENEMIES][MAX_PATH_LENGTH];

@@ -67,118 +67,139 @@ void AnalisarLinhaChegada(GameData *data)
 
 void AtualizarLogicaDeVoltas(GameData *data)
 {
-    if (data->finishLineTileCoord == -1)
-        return;
+    if (data->finishLineTileCoord == -1) return;
     float carWidth = TILE_SIZE * 0.8f;
     float carHeight = TILE_SIZE * 0.6f;
 
-    // --- Lógica para o Jogador ---
+    // Define as "linhas de gatilho" de entrada e saída
+    int entryLineCoord = data->finishLineIsVertical ? data->finishLineTileCoord - 1 : data->finishLineTileCoord - 1;
+    int exitLineCoord = data->finishLineIsVertical ? data->finishLineTileCoord + 1 : data->finishLineTileCoord + 1;
+    if (!data->correctCrossingIsPositive) {
+        int temp = entryLineCoord; entryLineCoord = exitLineCoord; exitLineCoord = temp;
+    }
+    int incorrectEntryLine = exitLineCoord;
+    int incorrectExitLine = entryLineCoord;
+
+    // --- MÁQUINA DE ESTADOS PARA O JOGADOR ---
     int prevTileX = (int)((data->playerLastPixelPos.x + carWidth / 2) / TILE_SIZE);
     int prevTileY = (int)((data->playerLastPixelPos.y + carHeight / 2) / TILE_SIZE);
     int currTileX = (int)((data->playerPixelPos.x + carWidth / 2) / TILE_SIZE);
     int currTileY = (int)((data->playerPixelPos.y + carHeight / 2) / TILE_SIZE);
-    bool isPositiveCrossing = false;
-    bool isNegativeCrossing = false;
 
-    if (data->finishLineIsVertical)
-    {
-        if (currTileY >= data->finishLineStart && currTileY <= data->finishLineEnd)
-        {
-            if (prevTileX < data->finishLineTileCoord && currTileX >= data->finishLineTileCoord)
-                isPositiveCrossing = true;
-            else if (prevTileX > data->finishLineTileCoord && currTileX <= data->finishLineTileCoord)
-                isNegativeCrossing = true;
+    // Detecta os quatro eventos de travessia possíveis
+    bool crossedEntryCorrectly = false, crossedExitCorrectly = false;
+    bool crossedEntryIncorrectly = false, crossedExitIncorrectly = false;
+
+    if (data->finishLineIsVertical) {
+        if (currTileY >= data->finishLineStart && currTileY <= data->finishLineEnd) {
+            if (prevTileX == entryLineCoord && currTileX == data->finishLineTileCoord) crossedEntryCorrectly = true;
+            if (prevTileX == data->finishLineTileCoord && currTileX == exitLineCoord) crossedExitCorrectly = true;
+            if (prevTileX == incorrectEntryLine && currTileX == data->finishLineTileCoord) crossedEntryIncorrectly = true;
+            if (prevTileX == data->finishLineTileCoord && currTileX == incorrectExitLine) crossedExitIncorrectly = true;
         }
-    }
-    else
-    {
-        if (currTileX >= data->finishLineStart && currTileX <= data->finishLineEnd)
-        {
-            if (prevTileY < data->finishLineTileCoord && currTileY >= data->finishLineTileCoord)
-                isPositiveCrossing = true;
-            else if (prevTileY > data->finishLineTileCoord && currTileY <= data->finishLineTileCoord)
-                isNegativeCrossing = true;
+    } else { // Horizontal
+        if (currTileX >= data->finishLineStart && currTileX <= data->finishLineEnd) {
+            if (prevTileY == entryLineCoord && currTileY == data->finishLineTileCoord) crossedEntryCorrectly = true;
+            if (prevTileY == data->finishLineTileCoord && currTileY == exitLineCoord) crossedExitCorrectly = true;
+            if (prevTileY == incorrectEntryLine && currTileY == data->finishLineTileCoord) crossedEntryIncorrectly = true;
+            if (prevTileY == data->finishLineTileCoord && currTileY == incorrectExitLine) crossedExitIncorrectly = true;
         }
     }
 
-    bool crossedCorrectly = (isPositiveCrossing && data->correctCrossingIsPositive) || (isNegativeCrossing && !data->correctCrossingIsPositive);
-    bool crossedIncorrectly = (isPositiveCrossing && !data->correctCrossingIsPositive) || (isNegativeCrossing && data->correctCrossingIsPositive);
-
-    if (crossedCorrectly)
+    // Processa as transições de estado
+    switch (data->playerLapState)
     {
-        data->voltasConcluidas++; // Simplesmente incrementa a volta
-        data->playerPathRecalculateTimerForRanking = 1.0f;
-        printf("JOGADOR completou a volta %d!\n", data->voltasConcluidas);
-    }
-    else if (crossedIncorrectly)
-    {
-        // A parede invisível só é ativa se o jogador AINDA não completou nenhuma volta
-        if (data->voltasConcluidas == 0)
-        {
-            printf("JOGADOR: Barreira invisivel ativada!\n");
-            data->playerPixelPos = data->playerLastPixelPos;
-            data->playerVelocity = (Vector2){0, 0};
-        }
-        else
-        {
-            // Se já tiver completado voltas, apenas anula uma
-            data->voltasConcluidas--;
-            data->playerPathRecalculateTimerForRanking = 1.0f;
-            printf("JOGADOR anulou uma volta!\n");
-        }
+        case LAP_STATE_AWAY:
+            if (crossedEntryCorrectly) data->playerLapState = LAP_STATE_ENTERED_CORRECTLY;
+            else if (crossedEntryIncorrectly) {
+                if (data->voltasConcluidas == 0) { // Parede invisível
+                    data->playerPixelPos = data->playerLastPixelPos;
+                    data->playerVelocity = (Vector2){0, 0};
+                } else {
+                    data->playerLapState = LAP_STATE_ENTERED_INCORRECTLY;
+                }
+            }
+            break;
+        case LAP_STATE_ENTERED_CORRECTLY:
+            if (crossedExitCorrectly) data->playerLapState = LAP_STATE_EXITED_CORRECTLY;
+            else if (crossedExitIncorrectly) data->playerLapState = LAP_STATE_AWAY; // Abortou, voltou
+            break;
+        case LAP_STATE_ENTERED_INCORRECTLY:
+            if (crossedExitIncorrectly) data->playerLapState = LAP_STATE_EXITED_INCORRECTLY;
+            else if (crossedEntryCorrectly) data->playerLapState = LAP_STATE_AWAY; // Abortou, voltou
+            break;
+        case LAP_STATE_EXITED_CORRECTLY:
+            data->voltasConcluidas++;
+            data->playerPathRecalculateTimerForRanking = 0.5f;
+            printf("JOGADOR completou a volta %d!\n", data->voltasConcluidas);
+            data->playerLapState = LAP_STATE_AWAY; // Reseta o estado
+            break;
+        case LAP_STATE_EXITED_INCORRECTLY:
+            if (data->voltasConcluidas > 0) data->voltasConcluidas--;
+            data->playerPathRecalculateTimerForRanking = 0.5f;
+            printf("JOGADOR anulou uma volta! Agora tem %d\n", data->voltasConcluidas);
+            data->playerLapState = LAP_STATE_AWAY; // Reseta o estado
+            break;
     }
 
-    // --- Lógica para os Inimigos ---
+    // --- MÁQUINA DE ESTADOS PARA OS INIMIGOS ---
     for (int i = 0; i < data->numEnemies; i++)
     {
         prevTileX = (int)((data->enemyLastPixelPos[i].x + carWidth / 2) / TILE_SIZE);
         prevTileY = (int)((data->enemyLastPixelPos[i].y + carHeight / 2) / TILE_SIZE);
         currTileX = (int)((data->enemyPixelPos[i].x + carWidth / 2) / TILE_SIZE);
         currTileY = (int)((data->enemyPixelPos[i].y + carHeight / 2) / TILE_SIZE);
-        isPositiveCrossing = false;
-        isNegativeCrossing = false;
 
-        if (data->finishLineIsVertical)
-        {
-            if (currTileY >= data->finishLineStart && currTileY <= data->finishLineEnd)
-            {
-                if (prevTileX < data->finishLineTileCoord && currTileX >= data->finishLineTileCoord)
-                    isPositiveCrossing = true;
-                else if (prevTileX > data->finishLineTileCoord && currTileX <= data->finishLineTileCoord)
-                    isNegativeCrossing = true;
+        crossedEntryCorrectly = false; crossedExitCorrectly = false;
+        crossedEntryIncorrectly = false; crossedExitIncorrectly = false;
+
+        if (data->finishLineIsVertical) {
+            if (currTileY >= data->finishLineStart && currTileY <= data->finishLineEnd) {
+                if (prevTileX == entryLineCoord && currTileX == data->finishLineTileCoord) crossedEntryCorrectly = true;
+                if (prevTileX == data->finishLineTileCoord && currTileX == exitLineCoord) crossedExitCorrectly = true;
+                if (prevTileX == incorrectEntryLine && currTileX == data->finishLineTileCoord) crossedEntryIncorrectly = true;
+                if (prevTileX == data->finishLineTileCoord && currTileX == incorrectExitLine) crossedExitIncorrectly = true;
+            }
+        } else {
+            if (currTileX >= data->finishLineStart && currTileX <= data->finishLineEnd) {
+                if (prevTileY == entryLineCoord && currTileY == data->finishLineTileCoord) crossedEntryCorrectly = true;
+                if (prevTileY == data->finishLineTileCoord && currTileY == exitLineCoord) crossedExitCorrectly = true;
+                if (prevTileY == incorrectEntryLine && currTileY == data->finishLineTileCoord) crossedEntryIncorrectly = true;
+                if (prevTileY == data->finishLineTileCoord && currTileY == incorrectExitLine) crossedExitIncorrectly = true;
             }
         }
-        else
+        
+        switch (data->enemyLapState[i])
         {
-            if (currTileX >= data->finishLineStart && currTileX <= data->finishLineEnd)
-            {
-                if (prevTileY < data->finishLineTileCoord && currTileY >= data->finishLineTileCoord)
-                    isPositiveCrossing = true;
-                else if (prevTileY > data->finishLineTileCoord && currTileY <= data->finishLineTileCoord)
-                    isNegativeCrossing = true;
-            }
-        }
-
-        crossedCorrectly = (isPositiveCrossing && data->correctCrossingIsPositive) || (isNegativeCrossing && !data->correctCrossingIsPositive);
-        crossedIncorrectly = (isPositiveCrossing && !data->correctCrossingIsPositive) || (isNegativeCrossing && data->correctCrossingIsPositive);
-
-        if (crossedCorrectly)
-        {
-            data->enemyVoltasConcluidas[i]++;
-            data->playerPathRecalculateTimerForRanking = 1.0f;
-        }
-        else if (crossedIncorrectly)
-        {
-            if (data->enemyVoltasConcluidas[i] == 0)
-            {
-                data->enemyPixelPos[i] = data->enemyLastPixelPos[i];
-                data->enemyVelocity[i] = (Vector2){0, 0};
-            }
-            else
-            {
-                data->enemyVoltasConcluidas[i]--;
-                data->playerPathRecalculateTimerForRanking = 1.0f;
-            }
+             case LAP_STATE_AWAY:
+                if (crossedEntryCorrectly) data->enemyLapState[i] = LAP_STATE_ENTERED_CORRECTLY;
+                else if (crossedEntryIncorrectly) {
+                    if (data->enemyVoltasConcluidas[i] == 0) {
+                        data->enemyPixelPos[i] = data->enemyLastPixelPos[i];
+                        data->enemyVelocity[i] = (Vector2){0, 0};
+                    } else {
+                        data->enemyLapState[i] = LAP_STATE_ENTERED_INCORRECTLY;
+                    }
+                }
+                break;
+            case LAP_STATE_ENTERED_CORRECTLY:
+                if (crossedExitCorrectly) data->enemyLapState[i] = LAP_STATE_EXITED_CORRECTLY;
+                else if (crossedExitIncorrectly) data->enemyLapState[i] = LAP_STATE_AWAY;
+                break;
+            case LAP_STATE_ENTERED_INCORRECTLY:
+                if (crossedExitIncorrectly) data->enemyLapState[i] = LAP_STATE_EXITED_INCORRECTLY;
+                else if (crossedEntryCorrectly) data->enemyLapState[i] = LAP_STATE_AWAY;
+                break;
+            case LAP_STATE_EXITED_CORRECTLY:
+                data->enemyVoltasConcluidas[i]++;
+                data->enemyPathRecalculateTimer[i] = 0.5f;
+                data->enemyLapState[i] = LAP_STATE_AWAY;
+                break;
+            case LAP_STATE_EXITED_INCORRECTLY:
+                if (data->enemyVoltasConcluidas[i] > 0) data->enemyVoltasConcluidas[i]--;
+                data->enemyPathRecalculateTimer[i] = 0.5f;
+                data->enemyLapState[i] = LAP_STATE_AWAY;
+                break;
         }
     }
 }

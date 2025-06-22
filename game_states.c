@@ -121,6 +121,10 @@ void ReiniciarJogo(GameData *data)
     data->playerVelocity = (Vector2){0.0f, 0.0f};
     data->vidaJogador = 100;
     data->voltasConcluidas = 0;
+    data->playerLapState = LAP_STATE_AWAY;
+    data->playerPixelPos.x = (float)data->posJogadorInicial.x * TILE_SIZE + (TILE_SIZE - carWidth) / 2.0f;
+    data->playerPixelPos.y = (float)data->posJogadorInicial.y * TILE_SIZE + (TILE_SIZE - carHeight) / 2.0f;
+    data->playerRank = 0;
 
     // Reseta inimigos
     for (int i = 0; i < data->numEnemies; i++)
@@ -136,17 +140,7 @@ void ReiniciarJogo(GameData *data)
         data->enemyCurrentPathIndex[i] = 0;
         data->enemyPathRecalculateTimer[i] = 0.0f;
         data->enemyAIState[i] = AI_STATE_GOING_TO_PRE_FINISH;
-    }
-
-    // Reseta jogador
-    data->playerPixelPos.x = (float)data->posJogadorInicial.x * TILE_SIZE + (TILE_SIZE - carWidth) / 2.0f;
-    data->playerPixelPos.y = (float)data->posJogadorInicial.y * TILE_SIZE + (TILE_SIZE - carHeight) / 2.0f;
-    data->playerRank = 0;
-    // ...
-
-    // Reseta inimigos
-    for (int i = 0; i < data->numEnemies; i++)
-    {
+        data->enemyLapState[i] = LAP_STATE_AWAY;
         data->enemyPixelPos[i].x = (float)data->posInimigoInicial[i].x * TILE_SIZE + (TILE_SIZE - carWidth) / 2.0f;
         data->enemyPixelPos[i].y = (float)data->posInimigoInicial[i].y * TILE_SIZE + (TILE_SIZE - carHeight) / 2.0f;
         data->enemyRank[i] = 0;
