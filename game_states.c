@@ -83,27 +83,53 @@ void MostrarJogo(int mapaAtual, GameData *data)
 
     MostrarTextoCentral("Pressione BACKSPACE para voltar ao menu", data->screenHeight - 50, 24, GRAY, data->screenWidth);
 
-    // --- NOVO: Desenhar o Ranking ---
+    // --- PAINEL DE RANKING COM LÓGICA DE BUSCA DE DADOS ---
     int participantCount = 1 + data->numEnemies;
-    DrawRectangle(10, 10, 200, 25 + (participantCount * 20), Fade(BLACK, 0.5f));
-    DrawText("RANKING", 20, 15, 20, YELLOW);
+    float boxWidth = 280;
+    float boxPadding = 10.0f;
+    float lineSpacing = 22.0f;
+    float boxHeight = 25 + (participantCount * lineSpacing);
+    float boxX = 10;
+    float boxY = 10;
+
+    DrawRectangleRec((Rectangle){boxX, boxY, boxWidth, boxHeight}, Fade(BLACK, 0.6f));
+    DrawText("RANKING", boxX + boxPadding, boxY + 5, 20, YELLOW);
 
     for (int i = 0; i < participantCount; i++)
     {
-        char rankText[50];
-        char participantName[20]; // Usar um buffer local para o nome
+        char nameText[50];
+        char lapText[20];
+        char participantName[20];
 
-        if (data->ranking[i].isPlayer)
-        {
+        Color textColor = RAYWHITE;
+        int currentLaps = 0;
+
+        // Define o nome e busca as voltas da fonte correta
+        if (data->ranking[i].isPlayer) {
             sprintf(participantName, "JOGADOR");
-        }
-        else
-        {
-            sprintf(participantName, "INIMIGO %d", data->ranking[i].id + 1);
+            currentLaps = data->voltasConcluidas;
+            textColor = SKYBLUE; // Destaca o jogador
+        } else {
+            int enemyId = data->ranking[i].id; // O id corresponde ao índice no array de inimigos
+            sprintf(participantName, "INIMIGO %d", enemyId + 1);
+            currentLaps = data->enemyVoltasConcluidas[enemyId];
         }
 
-        sprintf(rankText, "%d. %s", data->ranking[i].rank, participantName);
-        DrawText(rankText, 20, 40 + (i * 20), 20, RAYWHITE);
+        // Formata o texto do nome e rank
+        sprintf(nameText, "%d. %s", data->ranking[i].rank, participantName);
+
+        // Formata o texto das voltas
+        int lapsToShow = (currentLaps < 0) ? 0 : currentLaps;
+        sprintf(lapText, "Volta: %d", lapsToShow);
+        
+        float textY = boxY + 30 + (i * lineSpacing);
+
+        // Desenha o nome alinhado à esquerda
+        DrawText(nameText, boxX + boxPadding, textY, 20, textColor);
+        
+        // Desenha as voltas alinhadas à direita
+        int lapTextWidth = MeasureText(lapText, 20);
+        DrawText(lapText, boxX + boxWidth - lapTextWidth - boxPadding, textY, 20, textColor);
     }
 }
 
@@ -126,6 +152,10 @@ void ReiniciarJogo(GameData *data)
     data->playerPixelPos.y = (float)data->posJogadorInicial.y * data->tileSize + (data->tileSize - carHeight) / 2.0f;
     data->playerRank = 0;
 
+    data->ranking[0].isPlayer = true;
+    data->ranking[0].id = -1;
+    data->ranking[0].rank = 1; 
+
     // Reseta inimigos
     for (int i = 0; i < data->numEnemies; i++)
     {
@@ -144,6 +174,9 @@ void ReiniciarJogo(GameData *data)
         data->enemyPixelPos[i].x = (float)data->posInimigoInicial[i].x * data->tileSize + (data->tileSize - carWidth) / 2.0f;
         data->enemyPixelPos[i].y = (float)data->posInimigoInicial[i].y * data->tileSize + (data->tileSize - carHeight) / 2.0f;
         data->enemyRank[i] = 0;
+        data->ranking[i + 1].isPlayer = false;
+        data->ranking[i + 1].id = i;
+        data->ranking[i + 1].rank = i + 2;
     }
 
     // Reseta estado geral do jogo
