@@ -6,7 +6,7 @@
 // Estrutura para cada nó (tile) no nosso mapa de busca
 typedef struct AStarNode
 {
-    Posicao pos;
+    Position pos;
     float gCost;
     float hCost;
     float fCost;
@@ -14,13 +14,13 @@ typedef struct AStarNode
 } AStarNode;
 
 // Função de heurística: Distância de Manhattan
-static float Heuristic(Posicao a, Posicao b)
+static float Heuristic(Position a, Position b)
 {
     return (float)(abs(a.x - b.x) + abs(a.y - b.y));
 }
 
 // Função principal do A*
-bool FindPath(Posicao start, Posicao end, GameData *data, int enemyIndex, Posicao path[], int *pathSize)
+bool FindPath(Position start, Position end, GameData *data, int enemyIndex, Position path[], int *pathSize)
 {
     // 1. Inicialização
     AStarNode allNodes[MAX_MAP_HEIGHT][MAX_MAP_WIDTH];
@@ -28,14 +28,14 @@ bool FindPath(Posicao start, Posicao end, GameData *data, int enemyIndex, Posica
     AStarNode *openList[MAX_MAP_WIDTH * MAX_MAP_HEIGHT];
     int openListCount = 0;
 
-    int mapWidth = data->mapWidth;
-    int mapHeight = data->mapHeight;
+    int mapWidth = data->map.mapWidth;
+    int mapHeight = data->map.mapHeight;
 
     for (int y = 0; y < mapHeight; y++)
     {
         for (int x = 0; x < mapWidth; x++)
         {
-            allNodes[y][x].pos = (Posicao){x, y};
+            allNodes[y][x].pos = (Position){x, y};
             allNodes[y][x].gCost = FLT_MAX;
             allNodes[y][x].hCost = FLT_MAX;
             allNodes[y][x].fCost = FLT_MAX;
@@ -88,7 +88,7 @@ bool FindPath(Posicao start, Posicao end, GameData *data, int enemyIndex, Posica
             *pathSize = count;
             for (int i = 0; i < count / 2; i++)
             {
-                Posicao p = path[i];
+                Position p = path[i];
                 path[i] = path[count - 1 - i];
                 path[count - 1 - i] = p;
             }
@@ -96,14 +96,14 @@ bool FindPath(Posicao start, Posicao end, GameData *data, int enemyIndex, Posica
         }
 
         // 4. Explora os Vizinhos
-        Posicao neighbors[] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};
+        Position neighbors[] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};
         for (int i = 0; i < 4; i++)
         {
-            Posicao neighborPos = {currentNode->pos.x + neighbors[i].x, currentNode->pos.y + neighbors[i].y};
+            Position neighborPos = {currentNode->pos.x + neighbors[i].x, currentNode->pos.y + neighbors[i].y};
 
             if (neighborPos.x < 0 || neighborPos.x >= mapWidth || neighborPos.y < 0 || neighborPos.y >= mapHeight)
                 continue;
-            if (data->map[neighborPos.y][neighborPos.x] == 'p' || closedList[neighborPos.y][neighborPos.x])
+            if (data->map.map[neighborPos.y][neighborPos.x] == 'p' || closedList[neighborPos.y][neighborPos.x])
                 continue;
 
             // --- LÓGICA DA PAREDE VIRTUAL ATUALIZADA ---
@@ -112,27 +112,27 @@ bool FindPath(Posicao start, Posicao end, GameData *data, int enemyIndex, Posica
             EnemyAIState effectiveState;
             if (enemyIndex >= 0)
             {
-                effectiveState = data->enemyAIState[enemyIndex];
+                effectiveState = data->enemies[enemyIndex].enemyAIState[enemyIndex];
             }
             else
             { // É o jogador
-                effectiveState = data->playerVirtualState;
+                effectiveState = data->player.virtualState;
             }
 
             // 2. Aplica a parede virtual se o estado for de pré-chegada
             if (effectiveState == AI_STATE_GOING_TO_PRE_FINISH)
             {
                 bool isNeighborOnFinishLine = false;
-                if (data->finishLineIsVertical)
+                if (data->race.finishLineIsVertical)
                 {
-                    if (neighborPos.x == data->finishLineTileCoord && neighborPos.y >= data->finishLineStart && neighborPos.y <= data->finishLineEnd)
+                    if (neighborPos.x == data->race.finishLineTileCoord && neighborPos.y >= data->race.finishLineStart && neighborPos.y <= data->race.finishLineEnd)
                     {
                         isNeighborOnFinishLine = true;
                     }
                 }
                 else
                 { // Horizontal
-                    if (neighborPos.y == data->finishLineTileCoord && neighborPos.x >= data->finishLineStart && neighborPos.x <= data->finishLineEnd)
+                    if (neighborPos.y == data->race.finishLineTileCoord && neighborPos.x >= data->race.finishLineStart && neighborPos.x <= data->race.finishLineEnd)
                     {
                         isNeighborOnFinishLine = true;
                     }

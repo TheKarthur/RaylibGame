@@ -14,67 +14,67 @@ typedef struct
     int pathNodesToTarget;
 } ParticipantData;
 
-static Posicao FindClosestFinishLineTile(Posicao startPos, GameData *data)
+static Position FindClosestFinishLineTile(Position startPos, GameData *data)
 {
-    Posicao closestTile = {-1, -1};
+    Position closestTile = {-1, -1};
     float minDistance = FLT_MAX;
-    if (data->finishLineIsVertical)
+    if (data->race.finishLineIsVertical)
     {
-        int x = data->finishLineTileCoord;
-        for (int y = data->finishLineStart; y <= data->finishLineEnd; y++)
+        int x = data->race.finishLineTileCoord;
+        for (int y = data->race.finishLineStart; y <= data->race.finishLineEnd; y++)
         {
             float distance = Vector2Distance((Vector2){(float)startPos.x, (float)startPos.y}, (Vector2){(float)x, (float)y});
             if (distance < minDistance)
             {
                 minDistance = distance;
-                closestTile = (Posicao){x, y};
+                closestTile = (Position){x, y};
             }
         }
     }
     else
     {
-        int y = data->finishLineTileCoord;
-        for (int x = data->finishLineStart; x <= data->finishLineEnd; x++)
+        int y = data->race.finishLineTileCoord;
+        for (int x = data->race.finishLineStart; x <= data->race.finishLineEnd; x++)
         {
             float distance = Vector2Distance((Vector2){(float)startPos.x, (float)startPos.y}, (Vector2){(float)x, (float)y});
             if (distance < minDistance)
             {
                 minDistance = distance;
-                closestTile = (Posicao){x, y};
+                closestTile = (Position){x, y};
             }
         }
     }
     return closestTile;
 }
 
-void AtualizarRanking(GameData *data)
+void RefreshRanking(GameData *data)
 {
     // Recalcula o caminho de referência do jogador em um timer
-    data->playerPathRecalculateTimerForRanking -= GetFrameTime();
-    if (data->playerPathRecalculateTimerForRanking <= 0)
+    data->player.pathRecalculateTimerForRanking -= GetFrameTime();
+    if (data->player.pathRecalculateTimerForRanking <= 0)
     {
-        data->playerPathRecalculateTimerForRanking = 0.5f;
+        data->player.pathRecalculateTimerForRanking = 0.5f;
 
-        int participantCount = 1 + data->numEnemies;
+        int participantCount = 1 + data->map.numEnemies;
         ParticipantData participants[participantCount];
 
-        Posicao playerCurrentTilePos = (Posicao){(int)(data->playerPixelPos.x / data->tileSize), (int)(data->playerPixelPos.y / data->tileSize)};
+        Position playerCurrentTilePos = (Position){(int)(data->player.pixelPos.x / data->map.tileSize), (int)(data->player.pixelPos.y / data->map.tileSize)};
 
-        Posicao closestFinishTile = FindClosestFinishLineTile(playerCurrentTilePos, data);
-        Posicao preFinishTile = {-1, -1}, postFinishTile = {-1, -1};
+        Position closestFinishTile = FindClosestFinishLineTile(playerCurrentTilePos, data);
+        Position preFinishTile = {-1, -1}, postFinishTile = {-1, -1};
         if (closestFinishTile.x != -1)
         {
-            if (data->finishLineIsVertical)
+            if (data->race.finishLineIsVertical)
             {
-                int direction = data->correctCrossingIsPositive ? -1 : 1;
-                preFinishTile = (Posicao){closestFinishTile.x + direction * AI_GATE_DISTANCE, closestFinishTile.y};
-                postFinishTile = (Posicao){closestFinishTile.x - direction * AI_GATE_DISTANCE, closestFinishTile.y};
+                int direction = data->race.correctCrossingIsPositive ? -1 : 1;
+                preFinishTile = (Position){closestFinishTile.x + direction * AI_GATE_DISTANCE, closestFinishTile.y};
+                postFinishTile = (Position){closestFinishTile.x - direction * AI_GATE_DISTANCE, closestFinishTile.y};
             }
             else
             {
-                int direction = data->correctCrossingIsPositive ? -1 : 1;
-                preFinishTile = (Posicao){closestFinishTile.x, closestFinishTile.y + direction * AI_GATE_DISTANCE};
-                postFinishTile = (Posicao){closestFinishTile.x, closestFinishTile.y - direction * AI_GATE_DISTANCE};
+                int direction = data->race.correctCrossingIsPositive ? -1 : 1;
+                preFinishTile = (Position){closestFinishTile.x, closestFinishTile.y + direction * AI_GATE_DISTANCE};
+                postFinishTile = (Position){closestFinishTile.x, closestFinishTile.y - direction * AI_GATE_DISTANCE};
             }
         }
 
@@ -83,11 +83,11 @@ void AtualizarRanking(GameData *data)
         if (preFinishTile.x != -1 && postFinishTile.x != -1)
         {
             // Usa o quadrado da distância (mais rápido que a raiz quadrada) para comparar
-            Vector2 preFinishPixelPos = {(float)preFinishTile.x * data->tileSize, (float)preFinishTile.y * data->tileSize};
-            Vector2 postFinishPixelPos = {(float)postFinishTile.x * data->tileSize, (float)postFinishTile.y * data->tileSize};
+            Vector2 preFinishPixelPos = {(float)preFinishTile.x * data->map.tileSize, (float)preFinishTile.y * data->map.tileSize};
+            Vector2 postFinishPixelPos = {(float)postFinishTile.x * data->map.tileSize, (float)postFinishTile.y * data->map.tileSize};
 
-            float distToPreSq = Vector2DistanceSqr(data->playerPixelPos, preFinishPixelPos);
-            float distToPostSq = Vector2DistanceSqr(data->playerPixelPos, postFinishPixelPos);
+            float distToPreSq = Vector2DistanceSqr(data->player.pixelPos, preFinishPixelPos);
+            float distToPostSq = Vector2DistanceSqr(data->player.pixelPos, postFinishPixelPos);
             float distPostToPreSq = Vector2DistanceSqr(preFinishPixelPos, postFinishPixelPos);
 
             // Se está mais perto do portão "pós-chegada", ele está no lado pós-chegada da pista.
@@ -95,30 +95,30 @@ void AtualizarRanking(GameData *data)
 
             isOnPostFinishSide = sqrtf(distToPostSq) < sqrtf(distToPreSq) && totalDistanceAdjustment == 0;
         }
-        data->playerVirtualState = isOnPostFinishSide ? AI_STATE_GOING_TO_POST_FINISH : AI_STATE_GOING_TO_PRE_FINISH;
+        data->player.virtualState = isOnPostFinishSide ? AI_STATE_GOING_TO_POST_FINISH : AI_STATE_GOING_TO_PRE_FINISH;
 
-        Posicao playerTargetGate = (data->playerVirtualState == AI_STATE_GOING_TO_PRE_FINISH) ? preFinishTile : postFinishTile;
-        if (FindPath(playerCurrentTilePos, playerTargetGate, data, -1, data->playerPathForRanking, &data->playerPathSizeForRanking))
+        Position playerTargetGate = (data->player.virtualState == AI_STATE_GOING_TO_PRE_FINISH) ? preFinishTile : postFinishTile;
+        if (FindPath(playerCurrentTilePos, playerTargetGate, data, -1, data->player.pathForRanking, &data->player.pathSizeForRanking))
         {
-            data->playerCurrentPathIndexForRanking = 0;
+            data->player.currentPathIndexForRanking = 0;
         }
 
         // A cada frame, encontra o progresso do jogador em seu caminho de referência
-        if (data->playerPathSizeForRanking > 0)
+        if (data->player.pathSizeForRanking > 0)
         {
             float minDistance = FLT_MAX;
-            int closestNodeIndex = data->playerCurrentPathIndexForRanking;
-            for (int p = data->playerCurrentPathIndexForRanking; p < data->playerPathSizeForRanking; p++)
+            int closestNodeIndex = data->player.currentPathIndexForRanking;
+            for (int p = data->player.currentPathIndexForRanking; p < data->player.pathSizeForRanking; p++)
             {
-                Vector2 nodePixelPos = {(float)data->playerPathForRanking[p].x * data->tileSize + (data->tileSize / 2.0f), (float)data->playerPathForRanking[p].y * data->tileSize + (data->tileSize / 2.0f)};
-                float distance = Vector2Distance(data->playerPixelPos, nodePixelPos);
+                Vector2 nodePixelPos = {(float)data->player.pathForRanking[p].x * data->map.tileSize + (data->map.tileSize / 2.0f), (float)data->player.pathForRanking[p].y * data->map.tileSize + (data->map.tileSize / 2.0f)};
+                float distance = Vector2Distance(data->player.pixelPos, nodePixelPos);
                 if (distance < minDistance)
                 {
                     minDistance = distance;
                     closestNodeIndex = p;
                 }
             }
-            data->playerCurrentPathIndexForRanking = closestNodeIndex;
+            data->player.currentPathIndexForRanking = closestNodeIndex;
         }
 
         // Coleta os dados de TODOS os participantes para ordenar
@@ -129,18 +129,18 @@ void AtualizarRanking(GameData *data)
             {
                 participants[i].id = -1;
                 participants[i].isPlayer = true;
-                participants[i].lap = data->voltasConcluidas;
-                participants[i].virtualState = data->playerVirtualState;
-                participants[i].pathNodesToTarget = data->playerPathSizeForRanking - data->playerCurrentPathIndexForRanking;
+                participants[i].lap = data->player.lapsCompleted;
+                participants[i].virtualState = data->player.virtualState;
+                participants[i].pathNodesToTarget = data->player.pathSizeForRanking - data->player.currentPathIndexForRanking;
             }
             else
             {
                 int enemyIdx = i - 1;
                 participants[i].id = enemyIdx;
                 participants[i].isPlayer = false;
-                participants[i].lap = data->enemyVoltasConcluidas[enemyIdx];
-                participants[i].virtualState = data->enemyAIState[enemyIdx];
-                participants[i].pathNodesToTarget = data->enemyPathSize[enemyIdx] - data->enemyCurrentPathIndex[enemyIdx];
+                participants[i].lap = data->enemies[enemyIdx].enemyVoltasConcluidas[enemyIdx];
+                participants[i].virtualState = data->enemies[enemyIdx].enemyAIState[enemyIdx];
+                participants[i].pathNodesToTarget = data->enemies[enemyIdx].pathSize[enemyIdx] - data->enemies[enemyIdx].currentPathIndex[enemyIdx];
             }
             if (participants[i].pathNodesToTarget < 0)
                 participants[i].pathNodesToTarget = 0;
@@ -185,16 +185,16 @@ void AtualizarRanking(GameData *data)
         for (int i = 0; i < participantCount; i++)
         {
             int currentRank = i + 1;
-            data->ranking[i].rank = currentRank;
-            data->ranking[i].id = participants[i].id;
-            data->ranking[i].isPlayer = participants[i].isPlayer;
+            data->race.ranking[i].rank = currentRank;
+            data->race.ranking[i].id = participants[i].id;
+            data->race.ranking[i].isPlayer = participants[i].isPlayer;
             if (participants[i].isPlayer)
             {
-                data->playerRank = currentRank;
+                data->player.rank = currentRank;
             }
             else
             {
-                data->enemyRank[participants[i].id] = currentRank;
+                data->enemies[participants[i].id].rank[participants[i].id] = currentRank;
             }
         }
     }

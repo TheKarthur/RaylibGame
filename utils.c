@@ -1,9 +1,9 @@
 #include "utils.h"
 
-void MostrarTextoCentral(const char *texto, int y, int fontSize, Color cor, int screenWidth)
+void ShowCenterText(const char *text, int y, int fontSize, Color cor, int screenWidth)
 {
-    int textWidth = MeasureText(texto, fontSize);
-    DrawText(texto, (screenWidth - textWidth) / 2, y, fontSize, cor);
+    int textWidth = MeasureText(text, fontSize);
+    DrawText(text, (screenWidth - textWidth) / 2, y, fontSize, cor);
 }
 
 // --- NOVA FUNÇÃO ---

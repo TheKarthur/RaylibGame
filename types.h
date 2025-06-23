@@ -9,7 +9,7 @@ typedef struct
 {
     int x;
     int y;
-} Posicao;
+} Position;
 
 typedef struct
 {

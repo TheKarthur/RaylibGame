@@ -9,24 +9,24 @@ typedef enum
     MENU,
     MAPA,
     JOGO
-} TelaJogo;
+} GameScreen;
 
 // --- Protótipos das Funções de Estado ---
 
 // Funções de exibição (Mostrar/Desenhar)
-void MostrarMenu(bool jogoIniciado, GameData *data);
-void MostrarMapa(GameData *data);
-void MostrarJogo(int mapaAtual, GameData *data);
+void ShowMenu(bool gameStarted, GameData *data);
+void ShowMap(GameData *data);
+void ShowGame(int currentMap, GameData *data);
 
 // Funções de atualização (Lógica)
-void AtualizarMenu(TelaJogo *telaAtual, bool jogoIniciado, GameData *data);
-void AtualizarMapa(TelaJogo *telaAtual, int *mapaAtual, bool *jogoIniciado, GameData *data);
-void AtualizarJogo(TelaJogo *telaAtual, GameData *data);
+void RefreshMenu(GameScreen *currentScreen, bool gameStarted, GameData *data);
+void RefreshMap(GameScreen *currentScreen, int *currentMap, bool *gameStarted, GameData *data);
+void RefreshGame(GameScreen *currentScreen, GameData *data);
 
 // --- Protótipos das Funções Auxiliares ---
 
 // Reinicia o estado do jogo (posições, vida, etc.) ao carregar um mapa
-void ReiniciarJogo(GameData *data);
+void RestartGame(GameData *data);
 
 // Verifica colisão de um retângulo com as paredes do mapa (usado por player.c e enemy.c)
 bool CheckCollisionWithMapWalls(Rectangle rect, GameData *data);

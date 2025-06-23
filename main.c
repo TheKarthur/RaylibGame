@@ -20,57 +20,57 @@ int main(void)
     SetConfigFlags(FLAG_FULLSCREEN_MODE);
 
     // 2. Obtém as dimensões do monitor principal
-    gameData.screenWidth = 1366;
-    gameData.screenHeight = 768;
+    gameData.settings.screenWidth = 1366;
+    gameData.settings.screenHeight = 768;
 
     // CONTROLE DO MODO DEBUG:
-    gameData.debugMode = true; //-- Altere para 'false' para DESABILITAR os retângulos de colisão e outros visuais de debug.
+    gameData.settings.debugMode = true; //-- Altere para 'false' para DESABILITAR os retângulos de colisão e outros visuais de debug.
                                //     Mantenha 'true' para ativá-los durante o desenvolvimento.
 
-    float tileSizeX = (float)gameData.screenWidth / MAX_MAP_WIDTH;
-    float tileSizeY = (float)gameData.screenHeight / MAX_MAP_HEIGHT;
+    float tileSizeX = (float)gameData.settings.screenWidth / MAX_MAP_WIDTH;
+    float tileSizeY = (float)gameData.settings.screenHeight / MAX_MAP_HEIGHT;
 
-    gameData.tileSize = fminf(tileSizeX, tileSizeY);
+    gameData.map.tileSize = fminf(tileSizeX, tileSizeY);
 
     // Inicializa a janela da Raylib usando as dimensões do monitor
-    InitWindow(gameData.screenWidth, gameData.screenHeight, "RaylibGame"); // Título atualizado
+    InitWindow(gameData.settings.screenWidth, gameData.settings.screenHeight, "RaylibGame"); // Título atualizado
     SetTargetFPS(60);                                                      // Define 60 frames por segundo
 
     // Variáveis de controle de fluxo do jogo
-    TelaJogo telaAtual = MENU;
-    int mapaAtual = 0;         // Guarda qual mapa está sendo jogado (1 ou 2)
-    bool jogoIniciado = false; // Flag para saber se um jogo já foi iniciado (para opção "Continuar Jogo")
+    GameScreen currentScreen = MENU;
+    int currentMap = 0;         // Guarda qual mapa está sendo jogado (1 ou 2)
+    bool gameStarted = false; // Flag para saber se um jogo já foi iniciado (para opção "Continuar Jogo")
 
     // --- Inicializações INICIAIS para os membros de GameData ---
     // Estes serão resetados completamente por ReiniciarJogo quando um mapa for carregado.
-    gameData.mapWidth = 0;
-    gameData.mapHeight = 0;
-    gameData.posJogadorInicial = (Posicao){-1, -1};
-    gameData.numEnemies = 0;
-    gameData.playerPixelPos = (Vector2){0.0f, 0.0f};
-    gameData.playerRotation = 0.0f;
-    gameData.playerVelocity = (Vector2){0.0f, 0.0f};
+    gameData.map.mapWidth = 0;
+    gameData.map.mapHeight = 0;
+    gameData.map.startPlayerPosition  = (Position){-1, -1};
+    gameData.map.numEnemies = 0;
+    gameData.player.pixelPos = (Vector2){0.0f, 0.0f};
+    gameData.player.rotation = 0.0f;
+    gameData.player.velocity = (Vector2){0.0f, 0.0f};
 
     for (int i = 0; i < MAX_ENEMIES; i++)
     {
-        gameData.enemyPixelPos[i] = (Vector2){0.0f, 0.0f};
-        gameData.enemyRotation[i] = 0.0f;
-        gameData.enemyVelocity[i] = (Vector2){0.0f, 0.0f};
-        gameData.posInimigoInicial[i] = (Posicao){-1, -1}; // Inicializa as posições iniciais do array
+        gameData.enemies[i].pixelPos[i] = (Vector2){0.0f, 0.0f};
+        gameData.enemies[i].rotation[i] = 0.0f;
+        gameData.enemies[i].velocity[i] = (Vector2){0.0f, 0.0f};
+        gameData.map.startEnemyPosition[i] = (Position){-1, -1}; // Inicializa as posições iniciais do array
     }
 
-    gameData.playerMovingForward = false;
-    gameData.playerMovingBackward = false;
-    gameData.playerTurningLeft = false;
-    gameData.playerTurningRight = false;
-    gameData.playerOnFinishLine = false;
-    gameData.vidaJogador = 0;      // Será setado para 100 por ReiniciarJogo
-    gameData.voltasConcluidas = 0; // Será setado para 0 por ReiniciarJogo
-    gameData.invincibilityTimer = 0.0f;
-    gameData.invincibilityDuration = 1.0f; // Duração padrão da invencibilidade
-    gameData.isInvincible = false;
-    gameData.damageCooldownTimer = 0.0f;
-    gameData.damageCooldownDuration = 0.5f;
+    gameData.player.movingForward = false;
+    gameData.player.movingBackward = false;
+    gameData.player.turningLeft = false;
+    gameData.player.turningRight = false;
+    gameData.player.onFinishLine = false;
+    gameData.player.health = 0;      // Será setado para 100 por ReiniciarJogo
+    gameData.player.lapsCompleted = 0; // Será setado para 0 por ReiniciarJogo
+    gameData.timers.invincibilityTimer = 0.0f;
+    gameData.timers.invincibilityDuration = 1.0f; // Duração padrão da invencibilidade
+    gameData.timers.isInvincible = false;
+    gameData.timers.damageCooldownTimer = 0.0f;
+    gameData.timers.damageCooldownDuration = 0.5f;
 
     // TODO: Carregar texturas do jogo aqui (ex: texturas dos carros, dos tiles)
     // Exemplo: Texture2D playerTexture = LoadTexture("resources/player.png");
@@ -81,16 +81,16 @@ int main(void)
     { // Continua enquanto a janela não deve ser fechada
         // --- ETAPA DE ATUALIZAÇÃO (Lógica do Jogo) ---
         // A lógica de atualização é baseada na tela atual
-        switch (telaAtual)
+        switch (currentScreen)
         {
         case MENU:
-            AtualizarMenu(&telaAtual, jogoIniciado, &gameData); // Passa o ponteiro para gameData
+            RefreshMenu(&currentScreen, gameStarted, &gameData); // Passa o ponteiro para gameData
             break;
         case MAPA:
-            AtualizarMapa(&telaAtual, &mapaAtual, &jogoIniciado, &gameData); // Passa o ponteiro para gameData
+            RefreshMap(&currentScreen, &currentMap, &gameStarted, &gameData); // Passa o ponteiro para gameData
             break;
         case JOGO:
-            AtualizarJogo(&telaAtual, &gameData); // Passa o ponteiro para gameData
+            RefreshGame(&currentScreen, &gameData); // Passa o ponteiro para gameData
             break;
         }
 
@@ -99,16 +99,16 @@ int main(void)
         ClearBackground((Color){30, 30, 30, 255}); // Limpa a tela com um fundo escuro
 
         // A lógica de desenho também é baseada na tela atual
-        switch (telaAtual)
+        switch (currentScreen)
         {
         case MENU:
-            MostrarMenu(jogoIniciado, &gameData); // Passa o ponteiro para gameData
+            ShowMenu(gameStarted, &gameData); // Passa o ponteiro para gameData
             break;
         case MAPA:
-            MostrarMapa(&gameData); // Passa o ponteiro para gameData
+            ShowMap(&gameData); // Passa o ponteiro para gameData
             break;
         case JOGO:
-            MostrarJogo(mapaAtual, &gameData); // Passa o ponteiro para gameData
+            ShowGame(currentMap, &gameData); // Passa o ponteiro para gameData
             break;
         }
 

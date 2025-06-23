@@ -3,7 +3,7 @@
 
 #include <raylib.h>
 
-void MostrarTextoCentral(const char *texto, int y, int fontSize, Color cor, int screenWidth);
+void ShowCenterText(const char *text, int y, int fontSize, Color cor, int screenWidth);
 const char *GetOrdinalSuffix(int number); // <-- NOVA FUNÇÃO
 
 #endif // UTILS_H

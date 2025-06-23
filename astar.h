@@ -5,6 +5,6 @@
 #include "game_data.h"
 #include <stdbool.h>
 
-bool FindPath(Posicao start, Posicao end, GameData *data, int enemyIndex, Posicao path[], int *pathSize);
+bool FindPath(Position start, Position end, GameData *data, int enemyIndex, Position path[], int *pathSize);
 
 #endif // ASTAR_H
