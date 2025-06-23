@@ -14,21 +14,6 @@ typedef struct
     int pathNodesToTarget;
 } ParticipantData;
 
-int CompareParticipants(const void *a, const void *b)
-{
-    ParticipantData *pA = (ParticipantData *)a;
-    ParticipantData *pB = (ParticipantData *)b;
-    if (pA->lap != pB->lap)
-        return pB->lap - pA->lap;
-    if (pA->virtualState != pB->virtualState)
-        return pB->virtualState - pA->virtualState;
-    if (pA->pathNodesToTarget < pB->pathNodesToTarget)
-        return -1;
-    if (pA->pathNodesToTarget > pB->pathNodesToTarget)
-        return 1;
-    return 0;
-}
-
 static Posicao FindClosestFinishLineTile(Posicao startPos, GameData *data)
 {
     Posicao closestTile = {-1, -1};
@@ -106,9 +91,9 @@ void AtualizarRanking(GameData *data)
             float distPostToPreSq = Vector2DistanceSqr(preFinishPixelPos, postFinishPixelPos);
 
             // Se está mais perto do portão "pós-chegada", ele está no lado pós-chegada da pista.
-            int aux = (int)(sqrtf(distToPostSq) + sqrtf(distToPreSq) - sqrtf(distPostToPreSq));
+            int totalDistanceAdjustment = (int)(sqrtf(distToPostSq) + sqrtf(distToPreSq) - sqrtf(distPostToPreSq));
 
-            isOnPostFinishSide = sqrtf(distToPostSq) < sqrtf(distToPreSq) && aux == 0;
+            isOnPostFinishSide = sqrtf(distToPostSq) < sqrtf(distToPreSq) && totalDistanceAdjustment == 0;
         }
         data->playerVirtualState = isOnPostFinishSide ? AI_STATE_GOING_TO_POST_FINISH : AI_STATE_GOING_TO_PRE_FINISH;
 
