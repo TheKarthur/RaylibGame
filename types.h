@@ -37,4 +37,10 @@ typedef struct
 #define MAX_PATH_LENGTH 500
 #define AI_GATE_DISTANCE 1
 
+#define MAX_ITEM_BOXES 5 // Quantidade de caixas de item na pista
+#define MAX_PROJECTILES 20 // Máximo de tiros na tela ao mesmo tempo
+#define MAX_BOMBS 10       // Máximo de bombas na tela ao mesmo tempo
+#define MAX_PARTICLES 50
+#define LAPS_TO_WIN 3 
+
 #endif // TYPES_H

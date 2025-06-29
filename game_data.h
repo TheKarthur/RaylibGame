@@ -15,12 +15,36 @@ typedef enum
 
 typedef struct
 {
+    Vector2 pos;
+    bool active;
+    float respawnTimer;
+} ItemBox;
+
+typedef struct
+{
+    Vector2 pos;
+    Vector2 velocity;
+    bool active;
+    int ownerId; // -1 para jogador, >= 0 para inimigo
+} Projectile;
+
+typedef struct
+{
+    Vector2 pos;
+    bool active;
+    float lifetime; // Quanto tempo a bomba fica na pista
+    int ownerId;
+} Bomb;
+
+typedef struct
+{
     int id;
     bool isPlayer;
     int rank;
 } RankResult;
 
-typedef enum {
+typedef enum
+{
     LAP_STATE_AWAY,
     LAP_STATE_ENTERED_CORRECTLY,
     LAP_STATE_EXITED_CORRECTLY,
@@ -28,18 +52,26 @@ typedef enum {
     LAP_STATE_EXITED_INCORRECTLY
 } LapState;
 
-typedef struct 
+typedef enum
+{
+    ITEM_NONE,
+    ITEM_GUN,
+    ITEM_SHIELD,
+    ITEM_BOMB
+} ItemType;
+
+typedef struct
 {
     char map[MAX_MAP_HEIGHT][MAX_MAP_WIDTH];
     int mapWidth;
     int mapHeight;
-    Position startPlayerPosition ;
+    Position startPlayerPosition;
     Position startEnemyPosition[MAX_ENEMIES];
     int numEnemies;
     float tileSize;
 } MapData;
 
-typedef struct 
+typedef struct
 {
     Vector2 pixelPos;
     float rotation;
@@ -49,21 +81,22 @@ typedef struct
     bool turningLeft;
     bool turningRight;
     bool onFinishLine;
-    int health;
-    int lapsCompleted;
     Vector2 lastPixelPos;
     LapState lapState;
-
-    // IA e Ranking do Jogador
-    int rank; // Rank atual do jogador
+    int rank;
     Position pathForRanking[MAX_PATH_LENGTH];
     int pathSizeForRanking;
     int currentPathIndexForRanking;
     float pathRecalculateTimerForRanking;
-    EnemyAIState virtualState; // <-- NOVO CAMPO AQUI
+    EnemyAIState virtualState;
+
+    int health;
+    int lapsCompleted;
+    ItemType currentItem;
+    bool hasShield;
 } Player;
 
-typedef struct 
+typedef struct
 {
     Vector2 pixelPos[MAX_ENEMIES];
     float rotation[MAX_ENEMIES];
@@ -71,18 +104,31 @@ typedef struct
     float speedMultiplier[MAX_ENEMIES];
     int enemyVoltasConcluidas[MAX_ENEMIES];
     Vector2 lastPixelPos[MAX_ENEMIES];
-    int rank[MAX_ENEMIES]; 
+    int rank[MAX_ENEMIES];
     LapState lapState[MAX_ENEMIES];
-
-    // IA dos Inimigos (A*)
     Position path[MAX_ENEMIES][MAX_PATH_LENGTH];
     int pathSize[MAX_ENEMIES];
     int currentPathIndex[MAX_ENEMIES];
     float pathRecalculateTimer[MAX_ENEMIES];
     EnemyAIState enemyAIState[MAX_ENEMIES];
+
+    int health[MAX_ENEMIES];
+    ItemType currentItem[MAX_ENEMIES];
+    bool hasShield[MAX_ENEMIES];
+
+    Rectangle carSprite[MAX_ENEMIES];
 } Enemy;
 
-typedef struct 
+typedef struct
+{
+    Vector2 pos;
+    Vector2 velocity;
+    float lifetime;
+    bool active;
+    Color color;
+} Particle;
+
+typedef struct
 {
     // Lógica da Corrida
     bool finishLineIsVertical;
@@ -93,7 +139,8 @@ typedef struct
     RankResult ranking[MAX_PARTICIPANTS];
 } RaceData;
 
-typedef struct {
+typedef struct
+{
     // Timers e Estado
     float invincibilityTimer;
     float invincibilityDuration;
@@ -102,20 +149,29 @@ typedef struct {
     float damageCooldownDuration;
 } GameTimers;
 
-typedef struct {
+typedef struct
+{
     // Janela e Debug
     int screenWidth;
     int screenHeight;
     bool debugMode;
 } GameSettings;
 
-typedef struct {
+typedef struct
+{
     MapData map;
     Player player;
     Enemy enemies[MAX_ENEMIES];
     RaceData race;
     GameTimers timers;
     GameSettings settings;
+    ItemBox itemBoxes[MAX_ITEM_BOXES];
+    Projectile projectiles[MAX_PROJECTILES];
+    Bomb bombs[MAX_BOMBS];
+    Particle particles[MAX_PARTICLES];
+    Texture2D playerCarTexture;
+    Texture2D enemyCarTexture;
+    char winnerText[50];
 } GameData;
 
 #endif // GAME_DATA_H

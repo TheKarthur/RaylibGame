@@ -1,5 +1,6 @@
 #include "enemy.h"
 #include "game_states.h"
+#include "collision.h"
 #include "astar.h"
 #include "utils.h"
 #include <stdio.h>
@@ -7,8 +8,6 @@
 #include <math.h>
 #include <stdlib.h>
 #include <float.h>
-
-// A função Heuristic foi removida daqui, pois não era utilizada neste arquivo.
 
 static Position FindClosestFinishLineTile(Position startPos, GameData *data)
 {
@@ -52,16 +51,17 @@ static float NormalizeAngle(float angle)
     return angle;
 }
 
-// A função Clamp foi removida daqui para evitar conflito com a de raymath.h
-
 void RefreshEnemies(GameData *data, float frameTime)
 {
-    float carWidth = data->map.tileSize * 0.8f;
-    float carHeight = data->map.tileSize * 0.6f;
+    // Dimensões da caixa de colisão física (não rotacionada, como no original)
+    float carCollisionWidth = data->map.tileSize * 0.8f;
+    float carCollisionHeight = data->map.tileSize * 0.6f;
 
     for (int i = 0; i < data->map.numEnemies; i++)
     {
-        Position currentTile = {(int)((data->enemies[i].pixelPos[i].x + carWidth / 2) / data->map.tileSize), (int)((data->enemies[i].pixelPos[i].y + carHeight / 2) / data->map.tileSize)};
+        // A lógica de IA para seguir o caminho (pathfinding) não muda.
+        // O carro tenta seguir os pontos gerados pelo A*.
+        Position currentTile = {(int)((data->enemies[i].pixelPos[i].x + carCollisionWidth / 2) / data->map.tileSize), (int)((data->enemies[i].pixelPos[i].y + carCollisionHeight / 2) / data->map.tileSize)};
         Position closestFinishTile = FindClosestFinishLineTile(currentTile, data);
 
         Position preFinishTile = {-1, -1};
@@ -73,29 +73,13 @@ void RefreshEnemies(GameData *data, float frameTime)
             {
                 int direction = data->race.correctCrossingIsPositive ? -1 : 1;
                 preFinishTile = (Position){closestFinishTile.x + direction * AI_GATE_DISTANCE, closestFinishTile.y};
-                while ((preFinishTile.x < 0 || preFinishTile.x >= data->map.mapWidth || data->map.map[preFinishTile.y][preFinishTile.x] == 'p') && (preFinishTile.x != closestFinishTile.x))
-                {
-                    preFinishTile.x -= direction;
-                }
                 postFinishTile = (Position){closestFinishTile.x - direction * AI_GATE_DISTANCE, closestFinishTile.y};
-                while ((postFinishTile.x < 0 || postFinishTile.x >= data->map.mapWidth || data->map.map[postFinishTile.y][postFinishTile.x] == 'p') && (postFinishTile.x != closestFinishTile.x))
-                {
-                    postFinishTile.x += direction;
-                }
             }
             else // Horizontal
             {
                 int direction = data->race.correctCrossingIsPositive ? -1 : 1;
                 preFinishTile = (Position){closestFinishTile.x, closestFinishTile.y + direction * AI_GATE_DISTANCE};
-                while ((preFinishTile.y < 0 || preFinishTile.y >= data->map.mapHeight || data->map.map[preFinishTile.y][preFinishTile.x] == 'p') && (preFinishTile.y != closestFinishTile.y))
-                {
-                    preFinishTile.y -= direction;
-                }
                 postFinishTile = (Position){closestFinishTile.x, closestFinishTile.y - direction * AI_GATE_DISTANCE};
-                while ((postFinishTile.y < 0 || postFinishTile.y >= data->map.mapHeight || data->map.map[postFinishTile.y][postFinishTile.x] == 'p') && (postFinishTile.y != closestFinishTile.y))
-                {
-                    postFinishTile.y += direction;
-                }
             }
         }
 
@@ -160,21 +144,19 @@ void RefreshEnemies(GameData *data, float frameTime)
         if (data->enemies[i].pathSize[i] > 0 && data->enemies[i].currentPathIndex[i] < data->enemies[i].pathSize[i])
         {
             Position nextWaypoint = data->enemies[i].path[i][data->enemies[i].currentPathIndex[i]];
-            targetPixelPos.x = (float)nextWaypoint.x * data->map.tileSize + (data->map.tileSize - carWidth) / 2.0f;
-            targetPixelPos.y = (float)nextWaypoint.y * data->map.tileSize + (data->map.tileSize - carHeight) / 2.0f;
+            targetPixelPos.x = (float)nextWaypoint.x * data->map.tileSize + (data->map.tileSize - carCollisionWidth) / 2.0f;
+            targetPixelPos.y = (float)nextWaypoint.y * data->map.tileSize + (data->map.tileSize - carCollisionHeight) / 2.0f;
 
-            float distToWaypoint = Vector2Distance(data->enemies[i].pixelPos[i], targetPixelPos);
-            if (distToWaypoint < data->map.tileSize * 0.8f)
+            if (Vector2Distance(data->enemies[i].pixelPos[i], targetPixelPos) < data->map.tileSize * 0.8f)
             {
                 data->enemies[i].currentPathIndex[i]++;
             }
         }
 
         Vector2 directionToTarget = Vector2Subtract(targetPixelPos, data->enemies[i].pixelPos[i]);
-        float distance = Vector2Length(directionToTarget);
         float enemySpeed = Vector2Length(data->enemies[i].velocity[i]);
 
-        if (distance > data->map.tileSize * 0.1f)
+        if (Vector2Length(directionToTarget) > data->map.tileSize * 0.1f)
         {
             float targetAngle = NormalizeAngle(atan2f(directionToTarget.y, directionToTarget.x) * RAD2DEG);
             float angleDiff = targetAngle - data->enemies[i].rotation[i];
@@ -183,7 +165,7 @@ void RefreshEnemies(GameData *data, float frameTime)
             if (angleDiff < -180.0f)
                 angleDiff += 360.0f;
 
-            if (enemySpeed > MIN_SPEED_TO_TURN)
+            if (enemySpeed) // > MIN_SPEED_TO_TURN) sem regras de velocidade minima oara virada de inimigos
                 data->enemies[i].rotation[i] += Clamp(angleDiff, -TURN_SPEED_DEGREES * 2.5f, TURN_SPEED_DEGREES * 2.5f);
             data->enemies[i].rotation[i] = NormalizeAngle(data->enemies[i].rotation[i]);
 
@@ -202,52 +184,75 @@ void RefreshEnemies(GameData *data, float frameTime)
             data->enemies[i].velocity[i] = Vector2Scale(Vector2Normalize(data->enemies[i].velocity[i]), maxEnemySpeed);
         }
 
+        // --- COLISÃO COM PAREDES RESTAURADA PARA O MÉTODO ORIGINAL (AABB) ---
         data->enemies[i].pixelPos[i].x += data->enemies[i].velocity[i].x;
-        if (CheckCollisionWithMapWalls((Rectangle){data->enemies[i].pixelPos[i].x, data->enemies[i].pixelPos[i].y, carWidth, carHeight}, data))
+        if (CheckCollisionWithMapWalls((Rectangle){data->enemies[i].pixelPos[i].x, data->enemies[i].pixelPos[i].y, carCollisionWidth, carCollisionHeight}, data))
         {
             data->enemies[i].pixelPos[i].x -= data->enemies[i].velocity[i].x;
-            data->enemies[i].velocity[i].x = 0;
+            data->enemies[i].velocity[i].x = 0; // Zera a velocidade para "parar" na parede
         }
+
         data->enemies[i].pixelPos[i].y += data->enemies[i].velocity[i].y;
-        if (CheckCollisionWithMapWalls((Rectangle){data->enemies[i].pixelPos[i].x, data->enemies[i].pixelPos[i].y, carWidth, carHeight}, data))
+        if (CheckCollisionWithMapWalls((Rectangle){data->enemies[i].pixelPos[i].x, data->enemies[i].pixelPos[i].y, carCollisionWidth, carCollisionHeight}, data))
         {
             data->enemies[i].pixelPos[i].y -= data->enemies[i].velocity[i].y;
-            data->enemies[i].velocity[i].y = 0;
+            data->enemies[i].velocity[i].y = 0; // Zera a velocidade para "parar" na parede
         }
     }
 }
 
 void DrawEnemies(GameData *data, float offsetX, float offsetY)
 {
-    float carWidth = data->map.tileSize * 0.8f;
-    float carHeight = data->map.tileSize * 0.6f;
+    // Dimensões da bounding box (colisão)
+    float carCollisionWidth = data->map.tileSize * 0.8f;
+    float carCollisionHeight = data->map.tileSize * 0.6f;
+
+    // Dimensões da textura do carro (para desenho)
+    float carDrawWidth = data->map.tileSize * 0.8f;
+    float carDrawHeight = carDrawWidth * 1.8f;
+
+    Vector2 enemyOrigin = {carDrawWidth / 2.0f, carDrawHeight / 2.0f};
+    Rectangle enemySourceRec = {0, 0, (float)data->enemyCarTexture.width, (float)data->enemyCarTexture.height};
 
     for (int i = 0; i < data->map.numEnemies; i++)
     {
-        Vector2 enemyOrigin = {carWidth / 2.0f, carHeight / 2.0f};
-        Rectangle eDrawRect = {offsetX + data->enemies[i].pixelPos[i].x + enemyOrigin.x, offsetY + data->enemies[i].pixelPos[i].y + enemyOrigin.y, carWidth, carHeight};
-        DrawRectanglePro(eDrawRect, enemyOrigin, data->enemies[i].rotation[i], GREEN);
+        // O centro da bounding box do inimigo
+        float collisionCenterX = data->enemies[i].pixelPos[i].x + carCollisionWidth / 2.0f;
+        float collisionCenterY = data->enemies[i].pixelPos[i].y + carCollisionHeight / 2.0f;
+
+        // O retângulo de destino
+        Rectangle destRec = {
+            offsetX + collisionCenterX,
+            offsetY + collisionCenterY,
+            carDrawWidth,
+            carDrawHeight};
+
+        // A Raylib posicionará o centro da textura (enemyOrigin) no centro da bounding box (destRec.x, destRec.y)
+        DrawTexturePro(data->enemyCarTexture, enemySourceRec, destRec, enemyOrigin, data->enemies[i].rotation[i] + 90.0f, WHITE);
+
+        if (data->enemies[i].hasShield[i])
+        {
+            DrawCircleLines(
+                offsetX + collisionCenterX,
+                offsetY + collisionCenterY,
+                carDrawWidth * 0.7f,
+                Fade(SKYBLUE, 0.7f));
+        }
 
         if (data->settings.debugMode)
         {
-            DrawRectangleLines(offsetX + data->enemies[i].pixelPos[i].x, offsetY + data->enemies[i].pixelPos[i].y, carWidth, carHeight, WHITE);
-            for (int p = 0; p < data->enemies[i].pathSize[i]; p++)
-            {
-                DrawRectangle(offsetX + data->enemies[i].path[i][p].x * data->map.tileSize, offsetY + data->enemies[i].path[i][p].y * data->map.tileSize, data->map.tileSize, data->map.tileSize, Fade(GREEN, 0.2f));
-            }
+            // Desenha a bounding box para debug
+            DrawRectangleLines(offsetX + data->enemies[i].pixelPos[i].x, offsetY + data->enemies[i].pixelPos[i].y, carCollisionWidth, carCollisionHeight, Fade(GREEN, 0.7f));
         }
 
         if (data->enemies[i].rank[i] > 0)
         {
             char rankText[8];
             sprintf(rankText, "%d%s", data->enemies[i].rank[i], GetOrdinalSuffix(data->enemies[i].rank[i]));
-
             int fontSize = 14;
             int textWidth = MeasureText(rankText, fontSize);
-
-            float textX = offsetX + data->enemies[i].pixelPos[i].x + (carWidth / 2) - (textWidth / 2);
+            float textX = offsetX + data->enemies[i].pixelPos[i].x + (carCollisionWidth / 2) - (textWidth / 2);
             float textY = offsetY + data->enemies[i].pixelPos[i].y - 20;
-
             DrawText(rankText, textX + 1, textY + 1, fontSize, BLACK);
             DrawText(rankText, textX, textY, fontSize, LIGHTGRAY);
         }
