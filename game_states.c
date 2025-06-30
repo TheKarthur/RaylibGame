@@ -7,6 +7,7 @@
 #include "race_logic.h"
 #include "ranking.h"
 #include "items.h"
+#include "map_renderer.h"
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -101,24 +102,11 @@ void ShowGame(int currentMap, GameData *data)
     float offsetX = (data->settings.screenWidth - mapTotalWidthPx) / 2.0f;
     float offsetY = (data->settings.screenHeight - mapTotalHeightPx) / 2.0f;
 
-    // Desenha o mapa e os objetos do jogo (sem alterações)
-    for (int y = 0; y < data->map.mapHeight; y++)
-    {
-        for (int x = 0; x < data->map.mapWidth; x++)
-        {
-            Rectangle dRect = {offsetX + (float)x * data->map.tileSize, offsetY + (float)y * data->map.tileSize, data->map.tileSize, data->map.tileSize};
-            char tileChar = data->map.map[y][x];
-            Color tileColor = LIGHTGRAY;
-            if (tileChar == 'p')
-                tileColor = BROWN;
-            else if (tileChar == 'L')
-                tileColor = RAYWHITE;
-            DrawRectangleRec(dRect, tileColor);
-        }
-    }
+    DrawMap(data, offsetX, offsetY);
     DrawItems(data, offsetX, offsetY);
     DrawPlayer(data, offsetX, offsetY);
     DrawEnemies(data, offsetX, offsetY);
+
     for (int i = 0; i < MAX_PARTICLES; i++)
     {
         if (data->particles[i].active)
@@ -195,7 +183,7 @@ void ShowGame(int currentMap, GameData *data)
             // <-- 3. Verifica se o inimigo foi eliminado -->
             if (data->enemies[enemyId].active[enemyId])
             {
-                currentLaps = data->enemies[enemyId].enemyVoltasConcluidas[enemyId];
+                currentLaps = data->enemies[enemyId].enemyLapsCompleted[enemyId];
                 int lapsToShow = (currentLaps < 0) ? 0 : currentLaps;
                 // Formato de voltas para inimigos ativos
                 sprintf(lapText, "%d / %d", lapsToShow, LAPS_TO_WIN);
@@ -241,7 +229,7 @@ void RestartGame(GameData *data)
         data->enemies[i].rotation[i] = 0.0f;
         data->enemies[i].velocity[i] = (Vector2){0.0f, 0.0f};
         data->enemies[i].speedMultiplier[i] = 0.5f + ((float)rand() / (float)RAND_MAX) * 0.5f;
-        data->enemies[i].enemyVoltasConcluidas[i] = 0;
+        data->enemies[i].enemyLapsCompleted[i] = 0;
         data->enemies[i].lapState[i] = LAP_STATE_AWAY;
         data->enemies[i].rank[i] = 0;
         data->enemies[i].health[i] = 100;
@@ -356,7 +344,7 @@ void RefreshGame(GameScreen *currentScreen, GameData *data)
     }
     for (int i = 0; i < data->map.numEnemies; i++)
     {
-        if (data->enemies[i].enemyVoltasConcluidas[i] >= LAPS_TO_WIN)
+        if (data->enemies[i].enemyLapsCompleted[i] >= LAPS_TO_WIN)
         {
             sprintf(data->winnerText, "O INIMIGO %d VENCEU!", i + 1);
             *currentScreen = WINNER;

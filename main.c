@@ -2,11 +2,12 @@
 #include <stdbool.h>
 #include <raylib.h>
 #include <math.h>
-
+#include "map_renderer.h"
 #include "game_states.h"
 #include "map_loader.h"
 #include "utils.h"
 #include "game_data.h"
+
 
 int main(void)
 {
@@ -27,6 +28,10 @@ int main(void)
 
     gameData.playerCarTexture = LoadTexture("resources/PlayerCar.png");
     gameData.enemyCarTexture = LoadTexture("resources/EnemyCar.png");
+    gameData.trackTexture = LoadTexture("resources/Track.png");
+    gameData.wallTexture = LoadTexture("resources/Wall.png");
+    gameData.finishLineTexture = LoadTexture("resources/FinishLine.png");
+    gameData.itemBoxTexture = LoadTexture("resources/ItemBox.png");
 
     GameScreen currentScreen = MENU;
     int currentMap = 0;
@@ -90,6 +95,10 @@ int main(void)
 
     UnloadTexture(gameData.playerCarTexture);
     UnloadTexture(gameData.enemyCarTexture);
+    UnloadTexture(gameData.trackTexture);     
+    UnloadTexture(gameData.wallTexture);      
+    UnloadTexture(gameData.finishLineTexture); 
+    UnloadTexture(gameData.itemBoxTexture);
 
     CloseWindow();
     return 0;

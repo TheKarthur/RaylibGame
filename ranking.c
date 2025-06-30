@@ -143,7 +143,7 @@ void RefreshRanking(GameData *data)
                 else
                 {
                     // Se estiver ativo, coleta os dados normalmente
-                    participants[i].lap = data->enemies[enemyIdx].enemyVoltasConcluidas[enemyIdx];
+                    participants[i].lap = data->enemies[enemyIdx].enemyLapsCompleted[enemyIdx];
                     participants[i].virtualState = data->enemies[enemyIdx].enemyAIState[enemyIdx];
                     participants[i].pathNodesToTarget = data->enemies[enemyIdx].pathSize[enemyIdx] - data->enemies[enemyIdx].currentPathIndex[enemyIdx];
                 }

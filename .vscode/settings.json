@@ -10,6 +10,7 @@
 	},
 	"files.associations": {
 		"types.h": "c",
-		"stdio.h": "c"
+		"stdio.h": "c",
+		"game_states.h": "c"
 	}
 }
