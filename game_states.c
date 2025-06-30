@@ -7,11 +7,47 @@
 #include "race_logic.h"
 #include "ranking.h"
 #include "items.h"
-#include "map_renderer.h"
+#include "map_renderer.h" 
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
-#include <raymath.h> // <-- CORREÇÃO 1: Biblioteca de matemática da Raylib incluída
+#include <raymath.h>
+#include <float.h>
+#include <astar.h>
+
+// --- FUNÇÃO AUXILIAR (para uso local em RestartGame) ---
+static Position FindClosestFinishLineTileForSetup(Position startPos, GameData *data)
+{
+    Position closestTile = {-1, -1};
+    float minDistance = FLT_MAX;
+    if (data->race.finishLineIsVertical)
+    {
+        int x = data->race.finishLineTileCoord;
+        for (int y = data->race.finishLineStart; y <= data->race.finishLineEnd; y++)
+        {
+            float distance = Vector2Distance((Vector2){(float)startPos.x, (float)startPos.y}, (Vector2){(float)x, (float)y});
+            if (distance < minDistance)
+            {
+                minDistance = distance;
+                closestTile = (Position){x, y};
+            }
+        }
+    }
+    else
+    {
+        int y = data->race.finishLineTileCoord;
+        for (int x = data->race.finishLineStart; x <= data->race.finishLineEnd; x++)
+        {
+            float distance = Vector2Distance((Vector2){(float)startPos.x, (float)startPos.y}, (Vector2){(float)x, (float)y});
+            if (distance < minDistance)
+            {
+                minDistance = distance;
+                closestTile = (Position){x, y};
+            }
+        }
+    }
+    return closestTile;
+}
 
 // --- FUNÇÕES DE EXIBIÇÃO (RENDERIZAÇÃO) ---
 
@@ -30,7 +66,6 @@ void ShowWinnerScreen(GameData *data)
     float boxX = (data->settings.screenWidth - boxWidth) / 2.0f;
     float boxY = 200;
 
-    // DrawRectangleRec((Rectangle){boxX, boxY, boxWidth, boxHeight}, Fade(BLACK, 0.7f)); // comentado pois fica melhor sem o fundo
     DrawText("CLASSIFICACAO FINAL", boxX + boxPadding, boxY + 10, fontSize, YELLOW);
 
     for (int i = 0; i < participantCount; i++)
@@ -102,7 +137,7 @@ void ShowGame(int currentMap, GameData *data)
     float offsetX = (data->settings.screenWidth - mapTotalWidthPx) / 2.0f;
     float offsetY = (data->settings.screenHeight - mapTotalHeightPx) / 2.0f;
 
-    DrawMap(data, offsetX, offsetY);
+    DrawMap(data, offsetX, offsetY); // Usando sua nova função refatorada
     DrawItems(data, offsetX, offsetY);
     DrawPlayer(data, offsetX, offsetY);
     DrawEnemies(data, offsetX, offsetY);
@@ -116,7 +151,7 @@ void ShowGame(int currentMap, GameData *data)
         }
     }
 
-    // UI (Interface do Usuário - sem o painel de ranking)
+    // UI (Interface do Usuário)
     char itemText[30] = "Item: Nenhum";
     Color itemColor = GRAY;
     switch (data->player.currentItem)
@@ -141,12 +176,10 @@ void ShowGame(int currentMap, GameData *data)
 
     // --- PAINEL DE RANKING REFINADO ---
     int participantCount = 1 + data->map.numEnemies;
-
-    // <-- 1. Dimensões e fontes reduzidas para um painel menor -->
-    float boxWidth = 220; // Largura menor
+    float boxWidth = 220;
     float boxPadding = 8.0f;
-    float lineSpacing = 20.0f; // Espaçamento entre linhas menor
-    int fontSize = 18;         // Fonte menor
+    float lineSpacing = 20.0f;
+    int fontSize = 18;
     float boxHeight = 25 + (participantCount * lineSpacing);
     float boxX = 10;
     float boxY = 10;
@@ -168,34 +201,28 @@ void ShowGame(int currentMap, GameData *data)
             currentLaps = data->player.lapsCompleted;
             textColor = SKYBLUE;
             int lapsToShow = (currentLaps < 0) ? 0 : currentLaps;
-            // <-- 2. Formato de voltas alterado para o jogador -->
             sprintf(lapText, "%d / %d", lapsToShow, LAPS_TO_WIN);
         }
         else
         {
             int enemyId = data->race.ranking[i].id;
-            // Evita erro caso um inimigo inválido apareça no ranking
             if (enemyId < 0 || enemyId >= data->map.numEnemies)
                 continue;
 
             sprintf(participantName, "INIMIGO %d", enemyId + 1);
 
-            // <-- 3. Verifica se o inimigo foi eliminado -->
             if (data->enemies[enemyId].active[enemyId])
             {
                 currentLaps = data->enemies[enemyId].enemyLapsCompleted[enemyId];
                 int lapsToShow = (currentLaps < 0) ? 0 : currentLaps;
-                // Formato de voltas para inimigos ativos
                 sprintf(lapText, "%d / %d", lapsToShow, LAPS_TO_WIN);
             }
             else
             {
-                // Texto para inimigos eliminados
                 sprintf(lapText, "Eliminado");
-                textColor = RED; // Cor vermelha para destacar
+                textColor = RED;
             }
         }
-
         sprintf(nameText, "%d. %s", data->race.ranking[i].rank, participantName);
 
         float textY = boxY + 30 + (i * lineSpacing);
@@ -203,16 +230,21 @@ void ShowGame(int currentMap, GameData *data)
         int lapTextWidth = MeasureText(lapText, fontSize);
         DrawText(lapText, boxX + boxWidth - lapTextWidth - boxPadding, textY, fontSize, textColor);
     }
-} // --- FUNÇÕES DE LÓGICA (ATUALIZAÇÃO) ---
+}
+
+// --- FUNÇÕES DE LÓGICA (ATUALIZAÇÃO) ---
 
 void RestartGame(GameData *data)
 {
     float carWidth = data->map.tileSize * 0.8f;
     float carHeight = data->map.tileSize * 0.6f;
 
+    // Analisa a linha de chegada primeiro, pois é necessário para o cálculo do caminho
+    AnalyzeFinishLine(data);
+
+    // --- Reset e Orientação do Jogador ---
     data->player.pixelPos.x = (float)data->map.startPlayerPosition.x * data->map.tileSize + (data->map.tileSize - carWidth) / 2.0f;
     data->player.pixelPos.y = (float)data->map.startPlayerPosition.y * data->map.tileSize + (data->map.tileSize - carHeight) / 2.0f;
-    data->player.rotation = 0.0f;
     data->player.velocity = (Vector2){0.0f, 0.0f};
     data->player.lapsCompleted = 0;
     data->player.lapState = LAP_STATE_AWAY;
@@ -221,12 +253,32 @@ void RestartGame(GameData *data)
     data->player.currentItem = ITEM_NONE;
     data->player.hasShield = false;
     data->player.lastPixelPos = data->player.pixelPos;
+    data->player.rotation = 0.0f; // Rotação padrão inicial
 
+    // <-- INÍCIO DA LÓGICA DE ORIENTAÇÃO PARA O JOGADOR -->
+    Position playerStartTile = data->map.startPlayerPosition;
+    Position closestFinishTile = FindClosestFinishLineTileForSetup(playerStartTile, data);
+    if (closestFinishTile.x != -1)
+    {
+        int direction = data->race.correctCrossingIsPositive ? -1 : 1;
+        Position preFinishGate = data->race.finishLineIsVertical ? (Position){closestFinishTile.x + direction * AI_GATE_DISTANCE, closestFinishTile.y} : (Position){closestFinishTile.x, closestFinishTile.y + direction * AI_GATE_DISTANCE};
+
+        Position path[MAX_PATH_LENGTH];
+        int pathSize = 0;
+        if (FindPath(playerStartTile, preFinishGate, data, -1, path, &pathSize) && pathSize > 1)
+        {
+            Position nextTile = path[1];
+            float angleRad = atan2f((float)nextTile.y - playerStartTile.y, (float)nextTile.x - playerStartTile.x);
+            data->player.rotation = angleRad * RAD2DEG;
+        }
+    }
+    // <-- FIM DA LÓGICA DE ORIENTAÇÃO -->
+
+    // --- Reset e Orientação dos Inimigos ---
     for (int i = 0; i < data->map.numEnemies; i++)
     {
         data->enemies[i].pixelPos[i].x = (float)data->map.startEnemyPosition[i].x * data->map.tileSize + (data->map.tileSize - carWidth) / 2.0f;
         data->enemies[i].pixelPos[i].y = (float)data->map.startEnemyPosition[i].y * data->map.tileSize + (data->map.tileSize - carHeight) / 2.0f;
-        data->enemies[i].rotation[i] = 0.0f;
         data->enemies[i].velocity[i] = (Vector2){0.0f, 0.0f};
         data->enemies[i].speedMultiplier[i] = 0.5f + ((float)rand() / (float)RAND_MAX) * 0.5f;
         data->enemies[i].enemyLapsCompleted[i] = 0;
@@ -235,14 +287,35 @@ void RestartGame(GameData *data)
         data->enemies[i].health[i] = 100;
         data->enemies[i].currentItem[i] = ITEM_NONE;
         data->enemies[i].hasShield[i] = false;
+        data->enemies[i].active[i] = true;
         data->enemies[i].lastPixelPos[i] = data->enemies[i].pixelPos[i];
         data->enemies[i].pathSize[i] = 0;
         data->enemies[i].currentPathIndex[i] = 0;
         data->enemies[i].pathRecalculateTimer[i] = 0.0f;
         data->enemies[i].enemyAIState[i] = AI_STATE_GOING_TO_PRE_FINISH;
-        data->enemies[i].active[i] = true;
+        data->enemies[i].rotation[i] = 0.0f; // Rotação padrão inicial
+
+        // <-- INÍCIO DA LÓGICA DE ORIENTAÇÃO PARA OS INIMIGOS -->
+        Position enemyStartTile = data->map.startEnemyPosition[i];
+        closestFinishTile = FindClosestFinishLineTileForSetup(enemyStartTile, data);
+        if (closestFinishTile.x != -1)
+        {
+            int direction = data->race.correctCrossingIsPositive ? -1 : 1;
+            Position preFinishGate = data->race.finishLineIsVertical ? (Position){closestFinishTile.x + direction * AI_GATE_DISTANCE, closestFinishTile.y} : (Position){closestFinishTile.x, closestFinishTile.y + direction * AI_GATE_DISTANCE};
+
+            Position path[MAX_PATH_LENGTH];
+            int pathSize = 0;
+            if (FindPath(enemyStartTile, preFinishGate, data, i, path, &pathSize) && pathSize > 1)
+            {
+                Position nextTile = path[1];
+                float angleRad = atan2f((float)nextTile.y - enemyStartTile.y, (float)nextTile.x - enemyStartTile.x);
+                data->enemies[i].rotation[i] = angleRad * RAD2DEG;
+            }
+        }
+        // <-- FIM DA LÓGICA DE ORIENTAÇÃO -->
     }
 
+    // Limpa os arrays de objetos dinâmicos
     for (int i = 0; i < MAX_PROJECTILES; i++)
     {
         data->projectiles[i].active = false;
@@ -257,7 +330,6 @@ void RestartGame(GameData *data)
     }
 
     data->timers.damageCooldownTimer = 0.5f;
-    AnalyzeFinishLine(data);
     InitializeItemBoxes(data);
 }
 
@@ -305,7 +377,8 @@ void RefreshGame(GameScreen *currentScreen, GameData *data)
     data->player.lastPixelPos = data->player.pixelPos;
     for (int i = 0; i < data->map.numEnemies; i++)
     {
-        data->enemies[i].lastPixelPos[i] = data->enemies[i].pixelPos[i];
+        if (data->enemies[i].active[i])
+            data->enemies[i].lastPixelPos[i] = data->enemies[i].pixelPos[i];
     }
 
     RefreshPlayer(data);
@@ -335,7 +408,7 @@ void RefreshGame(GameScreen *currentScreen, GameData *data)
     if (data->timers.damageCooldownTimer > 0.0f)
         data->timers.damageCooldownTimer -= frameTime;
 
-    // --- VERIFICAÇÃO DA CONDIÇÃO DE VITÓRIA ---
+    // --- VERIFICAÇÃO DA CONDIÇÃO DE VITÓRIA / DERROTA ---
     if (data->player.lapsCompleted >= LAPS_TO_WIN)
     {
         sprintf(data->winnerText, "O JOGADOR VENCEU!");
@@ -344,7 +417,7 @@ void RefreshGame(GameScreen *currentScreen, GameData *data)
     }
     for (int i = 0; i < data->map.numEnemies; i++)
     {
-        if (data->enemies[i].enemyLapsCompleted[i] >= LAPS_TO_WIN)
+        if (data->enemies[i].active[i] && data->enemies[i].enemyLapsCompleted[i] >= LAPS_TO_WIN)
         {
             sprintf(data->winnerText, "O INIMIGO %d VENCEU!", i + 1);
             *currentScreen = WINNER;

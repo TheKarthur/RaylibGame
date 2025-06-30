@@ -10,8 +10,8 @@ pLLLLLLLLLLLLLLLLLLLLLLLLLLLp      pppppppppppppppppppppppppp         p    i  p
 p                           p      pppppppppppppppppppppppppp         p       p
 p                           p           i                             p       p
 p        pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp       p
-p        j                        p            p                              p
-p i                      i        p            p     i                        p
+p                                 p            p                              p
+p i      j               i        p            p     i                        p
 p                                 p      p     p        p      p      ppppp   p
 p        pppppppppppppppppppp     p      p     p    ppppp      p              p
 p        p                  p            p                     p              p
