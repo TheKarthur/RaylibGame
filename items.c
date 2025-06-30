@@ -3,7 +3,8 @@
 #include "game_states.h"
 #include <stdlib.h>
 #include <stdio.h>
-#include <math.h> // <-- CORREÇÃO: Biblioteca de matemática incluída
+#include <math.h> 
+#include "collision.h" // <-- ADICIONADO: Para usar a função CreateSparks
 
 #define ITEM_BOX_RESPAWN_TIME 5.0f
 #define BOMB_LIFETIME 10.0f
@@ -28,7 +29,6 @@ static Position FindRandomFreeTile(GameData *data)
     return pos;
 }
 
-// CORREÇÃO: Removido o 'static' para que a função seja visível externamente
 void RespawnItemBox(ItemBox *box, GameData *data)
 {
     box->active = false;
@@ -63,6 +63,7 @@ void RefreshItems(GameData *data)
     float mapTotalWidthPx = (float)data->map.mapWidth * data->map.tileSize;
     float mapTotalHeightPx = (float)data->map.mapHeight * data->map.tileSize;
 
+    // Atualiza Caixas de Item (Respawn)
     for (int i = 0; i < MAX_ITEM_BOXES; i++)
     {
         if (!data->itemBoxes[i].active)
@@ -81,13 +82,33 @@ void RefreshItems(GameData *data)
         }
     }
 
+    // Atualiza Projéteis
     for (int i = 0; i < MAX_PROJECTILES; i++)
     {
         if (data->projectiles[i].active)
         {
+            // Move o projétil
             data->projectiles[i].pos.x += data->projectiles[i].velocity.x * frameTime;
             data->projectiles[i].pos.y += data->projectiles[i].velocity.y * frameTime;
 
+            // --- INÍCIO DA LÓGICA DE COLISÃO COM PAREDES ---
+            // Converte a posição do projétil para coordenadas do grid do mapa
+            int tileX = (int)(data->projectiles[i].pos.x / data->map.tileSize);
+            int tileY = (int)(data->projectiles[i].pos.y / data->map.tileSize);
+
+            // Verifica se a coordenada está dentro dos limites do mapa
+            if (tileX >= 0 && tileX < data->map.mapWidth && tileY >= 0 && tileY < data->map.mapHeight)
+            {
+                // Se o tile na posição do projétil é uma parede ('p')
+                if (data->map.map[tileY][tileX] == 'p')
+                {
+                    data->projectiles[i].active = false; // Desativa o projétil
+                    CreateSparks(data, data->projectiles[i].pos); // Cria faíscas no local do impacto
+                }
+            }
+            // --- FIM DA LÓGICA DE COLISÃO COM PAREDES ---
+
+            // Desativa se sair dos limites do mapa
             if (data->projectiles[i].pos.x < 0 || data->projectiles[i].pos.x > mapTotalWidthPx ||
                 data->projectiles[i].pos.y < 0 || data->projectiles[i].pos.y > mapTotalHeightPx)
             {
@@ -96,6 +117,7 @@ void RefreshItems(GameData *data)
         }
     }
 
+    // Atualiza Bombas
     for (int i = 0; i < MAX_BOMBS; i++)
     {
         if (data->bombs[i].active)
@@ -108,6 +130,7 @@ void RefreshItems(GameData *data)
         }
     }
 }
+
 
 void DrawItems(GameData *data, float offsetX, float offsetY)
 {
