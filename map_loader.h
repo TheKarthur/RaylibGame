@@ -7,6 +7,7 @@
 #include "types.h"     // Para MAX_MAP_WIDTH, MAX_MAP_HEIGHT, Posicao
 
 // Função para carregar um mapa de um arquivo de texto para a GameData
-bool CarregarMapaDoArquivo(const char *nomeArquivo, GameData *data);
+bool LoadMapFromFile(const char *filename, GameData *data);
+void DiscoverAvailableMaps(GameData *data);
 
 #endif // MAP_LOADER_H

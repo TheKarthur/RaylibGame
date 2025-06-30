@@ -11,6 +11,7 @@
 	"files.associations": {
 		"types.h": "c",
 		"stdio.h": "c",
-		"game_states.h": "c"
+		"game_states.h": "c",
+		"stdbool.h": "c"
 	}
 }

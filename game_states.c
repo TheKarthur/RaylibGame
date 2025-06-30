@@ -14,6 +14,7 @@
 #include <raymath.h>
 #include <float.h>
 #include <astar.h>
+#include <stdlib.h>
 
 // --- FUNÇÃO AUXILIAR (para uso local em RestartGame) ---
 static Position FindClosestFinishLineTileForSetup(Position startPos, GameData *data)
@@ -258,7 +259,7 @@ void RestartGame(GameData *data)
     float carWidth = data->map.tileSize * 0.8f;
     float carHeight = data->map.tileSize * 0.6f;
 
-    // Analisa a linha de chegada primeiro, pois é necessário para o cálculo do caminho
+    // Analisa a row de chegada primeiro, pois é necessário para o cálculo do caminho
     AnalyzeFinishLine(data);
 
     // --- Reset e Orientação do Jogador ---
@@ -393,10 +394,10 @@ void RefreshMap(GameScreen *currentScreen, int *currentMap, bool *gameStarted, G
     if (IsKeyPressed(KEY_ENTER) && data->availableMaps > 0)
     {
         *currentMap = data->selectedMapIndex + 1; // O índice é 0-based, os arquivos são 1-based
-        char nomeArquivo[20];
-        sprintf(nomeArquivo, "pista%d.txt", *currentMap);
+        char filename[50];
+        sprintf(filename, "assets/maps/pista%d.txt", *currentMap);
 
-        if (CarregarMapaDoArquivo(nomeArquivo, data))
+        if (LoadMapFromFile(filename, data))
         {
             *currentScreen = JOGO;
             *gameStarted = true;

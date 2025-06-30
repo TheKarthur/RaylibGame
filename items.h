@@ -9,6 +9,6 @@ void RefreshItems(GameData *data);
 void DrawItems(GameData *data, float offsetX, float offsetY);
 void FireProjectile(GameData *data, int ownerId);
 void DropBomb(GameData *data, int ownerId);
-void RespawnItemBox(ItemBox *box, GameData *data); // <-- LINHA ADICIONADA
+void RespawnItemBox(ItemBox *box, GameData *data); // <-- row ADICIONADA
 
 #endif

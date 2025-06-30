@@ -8,30 +8,6 @@
 #include "utils.h"
 #include "game_data.h"
 
-// --- Função para detectar os arquivos de mapa automaticamente ---
-void DiscoverAvailableMaps(GameData *data)
-{
-    data->availableMaps = 0;
-    char filename[32];
-    int mapCounter = 1;
-
-    while (true)
-    {
-        sprintf(filename, "pista%d.txt", mapCounter);
-        // FileExists é uma função da Raylib que checa se o arquivo existe
-        if (FileExists(filename))
-        {
-            data->availableMaps++;
-            mapCounter++;
-        }
-        else
-        {
-            break; // Para o loop quando não encontrar o próximo arquivo
-        }
-    }
-    printf("Encontrado(s) %d mapa(s).\n", data->availableMaps);
-}
-
 int main(void)
 {
     GameData gameData = {0};
@@ -46,6 +22,7 @@ int main(void)
     gameData.settings.screenWidth = GetScreenWidth();
     gameData.settings.screenHeight = GetScreenHeight();
     gameData.settings.debugMode = false;
+    printf("Resolução do monitor: %dx%d\n", gameData.settings.screenWidth, gameData.settings.screenHeight);
 
     // Calcula o tamanho dos tiles com base na resolução real
     float tileSizeX = (float)gameData.settings.screenWidth / MAX_MAP_WIDTH;
@@ -55,12 +32,12 @@ int main(void)
     SetTargetFPS(60);
 
     // Carregamento de todas as texturas
-    gameData.playerCarTexture = LoadTexture("resources/PlayerCar.png");
-    gameData.enemyCarTexture = LoadTexture("resources/EnemyCar.png");
-    gameData.trackTexture = LoadTexture("resources/Track.png");
-    gameData.wallTexture = LoadTexture("resources/Wall.png");
-    gameData.finishLineTexture = LoadTexture("resources/FinishLine.png");
-    gameData.itemBoxTexture = LoadTexture("resources/ItemBox.png");
+    gameData.playerCarTexture = LoadTexture("assets/textures/PlayerCar.png");
+    gameData.enemyCarTexture = LoadTexture("assets/textures/EnemyCar.png");
+    gameData.trackTexture = LoadTexture("assets/textures/Track.png");
+    gameData.wallTexture = LoadTexture("assets/textures/Wall.png");
+    gameData.finishLineTexture = LoadTexture("assets/textures/FinishLine.png");
+    gameData.itemBoxTexture = LoadTexture("assets/textures/ItemBox.png");
 
     // --- AJUSTE: Detecta mapas e inicializa a seleção ---
     DiscoverAvailableMaps(&gameData);
