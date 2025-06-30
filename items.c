@@ -118,10 +118,10 @@ void DrawItems(GameData *data, float offsetX, float offsetY)
             Rectangle boxRec = {
                 offsetX + data->itemBoxes[i].pos.x,
                 offsetY + data->itemBoxes[i].pos.y,
-                data->map.tileSize / 2.0f,
-                data->map.tileSize / 2.0f};
-            DrawRectangleRec(boxRec, PURPLE);
-            DrawText("?", boxRec.x + 5, boxRec.y, 20, WHITE);
+                data->map.tileSize,
+                data->map.tileSize};
+            Rectangle sourceRec = {0, 0, (float)data->itemBoxTexture.width, (float)data->itemBoxTexture.height};
+            DrawTexturePro(data->itemBoxTexture, sourceRec, boxRec, (Vector2){0, 0}, 0.0f, WHITE);
         }
     }
 

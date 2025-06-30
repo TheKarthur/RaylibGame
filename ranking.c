@@ -138,7 +138,7 @@ void RefreshRanking(GameData *data)
                 int enemyIdx = i - 1;
                 participants[i].id = enemyIdx;
                 participants[i].isPlayer = false;
-                participants[i].lap = data->enemies[enemyIdx].enemyVoltasConcluidas[enemyIdx];
+                participants[i].lap = data->enemies[enemyIdx].enemyLapsCompleted[enemyIdx];
                 participants[i].virtualState = data->enemies[enemyIdx].enemyAIState[enemyIdx];
                 participants[i].pathNodesToTarget = data->enemies[enemyIdx].pathSize[enemyIdx] - data->enemies[enemyIdx].currentPathIndex[enemyIdx];
             }

@@ -102,7 +102,7 @@ typedef struct
     float rotation[MAX_ENEMIES];
     Vector2 velocity[MAX_ENEMIES];
     float speedMultiplier[MAX_ENEMIES];
-    int enemyVoltasConcluidas[MAX_ENEMIES];
+    int enemyLapsCompleted[MAX_ENEMIES];
     Vector2 lastPixelPos[MAX_ENEMIES];
     int rank[MAX_ENEMIES];
     LapState lapState[MAX_ENEMIES];
@@ -171,6 +171,10 @@ typedef struct
     Particle particles[MAX_PARTICLES];
     Texture2D playerCarTexture;
     Texture2D enemyCarTexture;
+    Texture2D trackTexture;
+    Texture2D wallTexture;
+    Texture2D finishLineTexture;
+    Texture2D itemBoxTexture;
     char winnerText[50];
 } GameData;
 

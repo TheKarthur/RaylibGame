@@ -174,7 +174,7 @@ void RefreshLapLogic(GameData *data)
              case LAP_STATE_AWAY:
                 if (crossedEntryCorrectly) data->enemies[i].lapState[i] = LAP_STATE_ENTERED_CORRECTLY;
                 else if (crossedEntryIncorrectly) {
-                    if (data->enemies[i].enemyVoltasConcluidas[i] == 0) {
+                    if (data->enemies[i].enemyLapsCompleted[i] == 0) {
                         data->enemies[i].pixelPos[i] = data->enemies[i].lastPixelPos[i];
                         data->enemies[i].velocity[i] = (Vector2){ 0, 0 };
                     } else {
@@ -191,12 +191,12 @@ void RefreshLapLogic(GameData *data)
                 else if (crossedEntryCorrectly) data->enemies[i].lapState[i] = LAP_STATE_AWAY;
                 break;
             case LAP_STATE_EXITED_CORRECTLY:
-                data->enemies[i].enemyVoltasConcluidas[i]++;
+                data->enemies[i].enemyLapsCompleted[i]++;
                 data->enemies[i].pathRecalculateTimer[i] = 0.5f;
                 data->enemies[i].lapState[i] = LAP_STATE_AWAY;
                 break;
             case LAP_STATE_EXITED_INCORRECTLY:
-                if (data->enemies[i].enemyVoltasConcluidas[i] > 0) data->enemies[i].enemyVoltasConcluidas[i]--;
+                if (data->enemies[i].enemyLapsCompleted[i] > 0) data->enemies[i].enemyLapsCompleted[i]--;
                 data->enemies[i].pathRecalculateTimer[i] = 0.5f;
                 data->enemies[i].lapState[i] = LAP_STATE_AWAY;
                 break;
