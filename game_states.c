@@ -52,7 +52,7 @@ void ShowWinnerScreen(GameData *data)
             sprintf(participantName, "INIMIGO %d", enemyId + 1);
             if (data->enemies[enemyId].active[enemyId])
             {
-                sprintf(statusText, "%d / %d Voltas", data->enemies[enemyId].enemyVoltasConcluidas[enemyId], LAPS_TO_WIN);
+                sprintf(statusText, "%d / %d Voltas", data->enemies[enemyId].enemyLapsCompleted[enemyId], LAPS_TO_WIN);
             }
             else
             {
