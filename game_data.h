@@ -116,6 +116,7 @@ typedef struct
     ItemType currentItem[MAX_ENEMIES];
     bool hasShield[MAX_ENEMIES];
 
+    bool active[MAX_ENEMIES];
     Rectangle carSprite[MAX_ENEMIES];
 } Enemy;
 

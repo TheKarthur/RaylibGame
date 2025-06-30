@@ -18,11 +18,9 @@ static float NormalizeAngle(float angle)
 
 void RefreshPlayer(GameData *data)
 {
-    // Dimensões da caixa de colisão original (não rotacionada)
     float carCollisionWidth = data->map.tileSize * 0.8f;
     float carCollisionHeight = data->map.tileSize * 0.6f;
 
-    // --- PROCESSAR INPUTS E FÍSICA ---
     data->player.turningLeft = IsKeyDown(KEY_LEFT);
     data->player.turningRight = IsKeyDown(KEY_RIGHT);
     data->player.movingForward = IsKeyDown(KEY_UP);
@@ -76,78 +74,65 @@ void RefreshPlayer(GameData *data)
         data->player.velocity = Vector2Scale(Vector2Normalize(data->player.velocity), currentMaxSpeed);
     }
 
-    // --- RESOLVER COLISÃO COM O MAPA (MÉTODO ORIGINAL RESTAURADO) ---
     data->player.pixelPos.x += data->player.velocity.x;
     if (CheckCollisionWithMapWalls((Rectangle){data->player.pixelPos.x, data->player.pixelPos.y, carCollisionWidth, carCollisionHeight}, data))
     {
         data->player.pixelPos.x -= data->player.velocity.x;
-        data->player.velocity.x = 0; // Zera a velocidade no eixo para "parar"
+        data->player.velocity.x = 0;
     }
 
     data->player.pixelPos.y += data->player.velocity.y;
     if (CheckCollisionWithMapWalls((Rectangle){data->player.pixelPos.x, data->player.pixelPos.y, carCollisionWidth, carCollisionHeight}, data))
     {
         data->player.pixelPos.y -= data->player.velocity.y;
-        data->player.velocity.y = 0; // Zera a velocidade no eixo para "parar"
+        data->player.velocity.y = 0;
     }
 }
 
 void DrawPlayer(GameData *data, float offsetX, float offsetY)
 {
-    // Dimensões da bounding box (colisão)
     float carCollisionWidth = data->map.tileSize * 0.8f;
     float carCollisionHeight = data->map.tileSize * 0.6f;
-
-    // Dimensões da textura do carro (para desenho)
     float carDrawWidth = data->map.tileSize * 0.8f;
     float carDrawHeight = carDrawWidth * 1.8f;
 
     Rectangle playerSourceRec = {0, 0, (float)data->playerCarTexture.width, (float)data->playerCarTexture.height};
-
-    // A origem para rotação e posicionamento é o centro da textura
     Vector2 playerOrigin = {carDrawWidth / 2.0f, carDrawHeight / 2.0f};
 
-    // O centro da bounding box é o ponto onde queremos que o centro da textura fique
     float collisionCenterX = data->player.pixelPos.x + carCollisionWidth / 2.0f;
     float collisionCenterY = data->player.pixelPos.y + carCollisionHeight / 2.0f;
 
-    // O retângulo de destino define o tamanho da textura na tela e ONDE seu ponto de origem será posicionado.
     Rectangle destRec = {
         offsetX + collisionCenterX,
         offsetY + collisionCenterY,
         carDrawWidth,
         carDrawHeight};
 
-    // As linhas que aplicavam o offset manual foram removidas.
-    // A Raylib agora colocará o 'playerOrigin' (centro da textura) exatamente nas coordenadas de 'destRec' (centro da bounding box).
     DrawTexturePro(data->playerCarTexture, playerSourceRec, destRec, playerOrigin, data->player.rotation + 90.0f, WHITE);
 
-    if (data->player.hasShield)
-    {
-        // O escudo também usa o centro da bounding box como referência
-        DrawCircleLines(
-            offsetX + collisionCenterX,
-            offsetY + collisionCenterY,
-            carDrawWidth * 0.7f,
-            Fade(SKYBLUE, 0.7f));
-    }
+    // --- DESENHO DA BARRA DE VIDA E ESCUDO (USANDO A FUNÇÃO AUXILIAR) ---
+    float healthBarWidth = carCollisionWidth * 1.5f;
+    Vector2 healthBarPos = {
+        offsetX + collisionCenterX - (healthBarWidth / 2.0f),
+        offsetY + data->player.pixelPos.y - 20.0f // Posição logo acima do carro
+    };
+    DrawHealthBar(healthBarPos, healthBarWidth, data->player.health, data->player.hasShield);
 
     if (data->settings.debugMode)
     {
-        // Desenha a bounding box para debug
         DrawRectangleLines(offsetX + data->player.pixelPos.x, offsetY + data->player.pixelPos.y, carCollisionWidth, carCollisionHeight, Fade(RED, 0.7f));
     }
 
     if (data->player.rank > 0)
     {
-        // Posicionamento do texto do ranking
-        char rankText[8];
-        sprintf(rankText, "%d%s", data->player.rank, GetOrdinalSuffix(data->player.rank));
-        int fontSize = 14;
-        int textWidth = MeasureText(rankText, fontSize);
-        float textX = offsetX + data->player.pixelPos.x + (carCollisionWidth / 2) - (textWidth / 2);
-        float textY = offsetY + data->player.pixelPos.y - 20;
-        DrawText(rankText, textX + 1, textY + 1, fontSize, BLACK);
-        DrawText(rankText, textX, textY, fontSize, GOLD);
+        char rankTextSmall = (data->player.rank > 9) ? 2 : 1;
+        char rankTextBuffer[(rankTextSmall * 2) + 3];
+        sprintf(rankTextBuffer, "%d%s", data->player.rank, GetOrdinalSuffix(data->player.rank));
+        int fontSize = 10;
+        int textWidth = MeasureText(rankTextBuffer, fontSize);
+        float textX = offsetX + collisionCenterX - (textWidth / 2.0f);
+        float textY = healthBarPos.y - 12.0f; // Posição acima da barra de vida
+        DrawText(rankTextBuffer, textX + 1, textY + 1, fontSize, BLACK);
+        DrawText(rankTextBuffer, textX, textY, fontSize, GOLD);
     }
 }

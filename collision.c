@@ -45,11 +45,16 @@ void ApplyDamage(GameData *data, bool targetIsPlayer, int targetId, int damage)
         if (p->health < 0)
             p->health = 0;
     }
-    else
+    else // Alvo é um inimigo
     {
         if (targetId >= 0 && targetId < data->map.numEnemies)
         {
             Enemy *e = &data->enemies[targetId];
+
+            // Só processa dano se o inimigo estiver ativo
+            if (!e->active[targetId])
+                return;
+
             if (e->hasShield[targetId])
             {
                 e->hasShield[targetId] = false;
@@ -59,6 +64,18 @@ void ApplyDamage(GameData *data, bool targetIsPlayer, int targetId, int damage)
             e->velocity[targetId] = (Vector2){0, 0};
             if (e->health[targetId] < 0)
                 e->health[targetId] = 0;
+
+            // --- LÓGICA DE ELIMINAÇÃO E EFEITO VISUAL ---
+            if (e->health[targetId] <= 0)
+            {
+                e->active[targetId] = false; // Desativa o inimigo
+
+                // Cria uma explosão de faíscas maior
+                for (int k = 0; k < 40; k++)
+                {
+                    CreateSparks(data, e->pixelPos[targetId]);
+                }
+            }
         }
     }
 }
@@ -86,6 +103,11 @@ void CheckCollisionsWithItemBoxes(GameData *data)
                     data->player.hasShield = true;
                     break;
                 case ITEM_BOMB:
+                    // Efeito visual para a explosão da bomba na coleta
+                    for (int k = 0; k < 20; k++)
+                    {
+                        CreateSparks(data, data->itemBoxes[i].pos);
+                    }
                     ApplyDamage(data, true, -1, 50);
                     break;
                 default:
@@ -116,6 +138,11 @@ void CheckCollisionsWithItemBoxes(GameData *data)
                         data->enemies[i].hasShield[i] = true;
                         break;
                     case ITEM_BOMB:
+                        // Efeito visual para a explosão da bomba na coleta do inimigo
+                        for (int k = 0; k < 20; k++)
+                        {
+                            CreateSparks(data, data->itemBoxes[j].pos);
+                        }
                         ApplyDamage(data, false, i, 50);
                         break;
                     default:
@@ -213,15 +240,6 @@ void CheckAndResolveCarCollisions(GameData *data)
 
         if (CheckCollisionRecs(playerRect, enemyRect))
         {
-            // <-- Bloco de Dano por Contato Removido -->
-            /*
-            if (data->timers.damageCooldownTimer <= 0.0f)
-            {
-                ApplyDamage(data, true, -1, 10);
-                data->timers.damageCooldownTimer = data->timers.damageCooldownDuration;
-            }
-            */
-
             Vector2 originalPlayerPos = data->player.pixelPos;
             Vector2 originalEnemyPos = data->enemies[i].pixelPos[i];
             Rectangle overlap = GetCollisionRec(playerRect, enemyRect);

@@ -1,20 +1,19 @@
 #include "utils.h"
+#include <stdio.h>
+#include <string.h>
 
-void ShowCenterText(const char *text, int y, int fontSize, Color cor, int screenWidth)
+void ShowCenterText(const char *text, int yOffset, int fontSize, Color color, int screenWidth)
 {
     int textWidth = MeasureText(text, fontSize);
-    DrawText(text, (screenWidth - textWidth) / 2, y, fontSize, cor);
+    int x = (screenWidth - textWidth) / 2;
+    DrawText(text, x, yOffset, fontSize, color);
 }
 
-// --- NOVA FUNÇÃO ---
-// Retorna o sufixo ordinal ("st", "nd", "rd", "th") para um número.
-const char *GetOrdinalSuffix(int number)
+const char *GetOrdinalSuffix(int n)
 {
-    if (number % 100 >= 11 && number % 100 <= 13)
-    {
+    if (n % 100 >= 11 && n % 100 <= 13)
         return "th";
-    }
-    switch (number % 10)
+    switch (n % 10)
     {
     case 1:
         return "st";
@@ -24,5 +23,28 @@ const char *GetOrdinalSuffix(int number)
         return "rd";
     default:
         return "th";
+    }
+}
+
+void DrawHealthBar(Vector2 position, float width, int health, bool hasShield)
+{
+    float barHeight = 6.0f;
+    float healthRatio = (float)health / 100.0f;
+    float greenWidth = width * healthRatio;
+
+    // Fundo vermelho (vida perdida)
+    DrawRectangleV(position, (Vector2){width, barHeight}, RED);
+    // Frente verde (vida atual)
+    DrawRectangleV(position, (Vector2){greenWidth, barHeight}, GREEN);
+    // Contorno preto
+    DrawRectangleLinesEx((Rectangle){position.x, position.y, width, barHeight}, 1, BLACK);
+
+    // Barra de escudo
+    if (hasShield)
+    {
+        float shieldBarHeight = 3.0f;
+        Vector2 shieldPos = {position.x, position.y + barHeight + 1};
+        DrawRectangleV(shieldPos, (Vector2){width, shieldBarHeight}, BLUE);
+        DrawRectangleLinesEx((Rectangle){shieldPos.x, shieldPos.y, width, shieldBarHeight}, 1, BLACK);
     }
 }

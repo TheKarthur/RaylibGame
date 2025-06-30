@@ -78,21 +78,15 @@ void RefreshRanking(GameData *data)
             }
         }
 
-        // --- LÓGICA CORRIGIDA E EFICIENTE PARA DETERMINAR O ESTADO VIRTUAL DO JOGADOR ---
         bool isOnPostFinishSide = false;
         if (preFinishTile.x != -1 && postFinishTile.x != -1)
         {
-            // Usa o quadrado da distância (mais rápido que a raiz quadrada) para comparar
             Vector2 preFinishPixelPos = {(float)preFinishTile.x * data->map.tileSize, (float)preFinishTile.y * data->map.tileSize};
             Vector2 postFinishPixelPos = {(float)postFinishTile.x * data->map.tileSize, (float)postFinishTile.y * data->map.tileSize};
-
             float distToPreSq = Vector2DistanceSqr(data->player.pixelPos, preFinishPixelPos);
             float distToPostSq = Vector2DistanceSqr(data->player.pixelPos, postFinishPixelPos);
             float distPostToPreSq = Vector2DistanceSqr(preFinishPixelPos, postFinishPixelPos);
-
-            // Se está mais perto do portão "pós-chegada", ele está no lado pós-chegada da pista.
             int totalDistanceAdjustment = (int)(sqrtf(distToPostSq) + sqrtf(distToPreSq) - sqrtf(distPostToPreSq));
-
             isOnPostFinishSide = sqrtf(distToPostSq) < sqrtf(distToPreSq) && totalDistanceAdjustment == 0;
         }
         data->player.virtualState = isOnPostFinishSide ? AI_STATE_GOING_TO_POST_FINISH : AI_STATE_GOING_TO_PRE_FINISH;
@@ -103,7 +97,6 @@ void RefreshRanking(GameData *data)
             data->player.currentPathIndexForRanking = 0;
         }
 
-        // A cada frame, encontra o progresso do jogador em seu caminho de referência
         if (data->player.pathSizeForRanking > 0)
         {
             float minDistance = FLT_MAX;
@@ -138,9 +131,22 @@ void RefreshRanking(GameData *data)
                 int enemyIdx = i - 1;
                 participants[i].id = enemyIdx;
                 participants[i].isPlayer = false;
-                participants[i].lap = data->enemies[enemyIdx].enemyVoltasConcluidas[enemyIdx];
-                participants[i].virtualState = data->enemies[enemyIdx].enemyAIState[enemyIdx];
-                participants[i].pathNodesToTarget = data->enemies[enemyIdx].pathSize[enemyIdx] - data->enemies[enemyIdx].currentPathIndex[enemyIdx];
+
+                // --- LÓGICA DE ELIMINAÇÃO NO RANKING ---
+                if (!data->enemies[enemyIdx].active[enemyIdx])
+                {
+                    // Se o inimigo está inativo, atribui valores que o jogarão para o final do ranking
+                    participants[i].lap = -1; // Menor número de voltas possível
+                    participants[i].virtualState = AI_STATE_GOING_TO_PRE_FINISH;
+                    participants[i].pathNodesToTarget = 9999; // Distância máxima possível
+                }
+                else
+                {
+                    // Se estiver ativo, coleta os dados normalmente
+                    participants[i].lap = data->enemies[enemyIdx].enemyVoltasConcluidas[enemyIdx];
+                    participants[i].virtualState = data->enemies[enemyIdx].enemyAIState[enemyIdx];
+                    participants[i].pathNodesToTarget = data->enemies[enemyIdx].pathSize[enemyIdx] - data->enemies[enemyIdx].currentPathIndex[enemyIdx];
+                }
             }
             if (participants[i].pathNodesToTarget < 0)
                 participants[i].pathNodesToTarget = 0;
@@ -194,7 +200,11 @@ void RefreshRanking(GameData *data)
             }
             else
             {
-                data->enemies[participants[i].id].rank[participants[i].id] = currentRank;
+                // Só atualiza o rank do inimigo se ele não for o jogador
+                if (participants[i].id != -1)
+                {
+                    data->enemies[participants[i].id].rank[participants[i].id] = currentRank;
+                }
             }
         }
     }

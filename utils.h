@@ -2,8 +2,11 @@
 #define UTILS_H
 
 #include <raylib.h>
+#include "types.h"
 
-void ShowCenterText(const char *text, int y, int fontSize, Color cor, int screenWidth);
-const char *GetOrdinalSuffix(int number); // <-- NOVA FUNÇÃO
+// Declarações de funções
+void ShowCenterText(const char *text, int yOffset, int fontSize, Color color, int screenWidth);
+const char *GetOrdinalSuffix(int n);
+void DrawHealthBar(Vector2 position, float width, int health, bool hasShield);
 
 #endif // UTILS_H

@@ -9,7 +9,8 @@ typedef enum
     MENU,
     MAPA,
     JOGO,
-    WINNER
+    WINNER,
+    PLAYER_ELIMINATED
 } GameScreen;
 
 // --- Funções de Exibição ---
@@ -17,6 +18,7 @@ void ShowMenu(bool gameStarded, GameData *data);
 void ShowMap(GameData *data);
 void ShowGame(int currentMap, GameData *data);
 void ShowWinnerScreen(GameData *data);
+void ShowPlayerEliminatedScreen(GameData *data);
 
 // --- Funções de Atualização ---
 void RestartGame(GameData *data);

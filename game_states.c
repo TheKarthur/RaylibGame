@@ -16,9 +16,63 @@
 
 void ShowWinnerScreen(GameData *data)
 {
-    ShowCenterText("FIM DE JOGO!", 100, 60, GOLD, data->settings.screenWidth);
-    ShowCenterText(data->winnerText, 200, 40, GREEN, data->settings.screenWidth);
-    ShowCenterText("Pressione ENTER para voltar ao Menu Principal", 300, 28, RAYWHITE, data->settings.screenWidth);
+    ShowCenterText("FIM DE JOGO!", 50, 60, GOLD, data->settings.screenWidth);
+    ShowCenterText(data->winnerText, 120, 40, GREEN, data->settings.screenWidth);
+
+    // --- PAINEL DE RANKING FINAL ---
+    int participantCount = 1 + data->map.numEnemies;
+    float boxWidth = 320;
+    float boxPadding = 10.0f;
+    float lineSpacing = 25.0f;
+    int fontSize = 20;
+    float boxHeight = 40 + (participantCount * lineSpacing);
+    float boxX = (data->settings.screenWidth - boxWidth) / 2.0f;
+    float boxY = 200;
+
+    // DrawRectangleRec((Rectangle){boxX, boxY, boxWidth, boxHeight}, Fade(BLACK, 0.7f)); // comentado pois fica melhor sem o fundo
+    DrawText("CLASSIFICACAO FINAL", boxX + boxPadding, boxY + 10, fontSize, YELLOW);
+
+    for (int i = 0; i < participantCount; i++)
+    {
+        char nameText[50], statusText[20], participantName[20];
+        Color textColor = RAYWHITE;
+
+        if (data->race.ranking[i].isPlayer)
+        {
+            sprintf(participantName, "JOGADOR");
+            textColor = SKYBLUE;
+            sprintf(statusText, "%d / %d Voltas", data->player.lapsCompleted, LAPS_TO_WIN);
+        }
+        else
+        {
+            int enemyId = data->race.ranking[i].id;
+            if (enemyId < 0 || enemyId >= data->map.numEnemies)
+                continue;
+            sprintf(participantName, "INIMIGO %d", enemyId + 1);
+            if (data->enemies[enemyId].active[enemyId])
+            {
+                sprintf(statusText, "%d / %d Voltas", data->enemies[enemyId].enemyVoltasConcluidas[enemyId], LAPS_TO_WIN);
+            }
+            else
+            {
+                sprintf(statusText, "Eliminado");
+                textColor = RED;
+            }
+        }
+        sprintf(nameText, "%d. %s", data->race.ranking[i].rank, participantName);
+        float textY = boxY + 45 + (i * lineSpacing);
+        DrawText(nameText, boxX + boxPadding, textY, fontSize, textColor);
+        int statusTextWidth = MeasureText(statusText, fontSize);
+        DrawText(statusText, boxX + boxWidth - statusTextWidth - boxPadding, textY, fontSize, textColor);
+    }
+
+    ShowCenterText("Pressione ENTER para voltar ao Menu Principal", boxY + boxHeight + 20, 24, LIGHTGRAY, data->settings.screenWidth);
+}
+
+void ShowPlayerEliminatedScreen(GameData *data)
+{
+    ShowCenterText("VOCE FOI ELIMINADO!", 150, 60, MAROON, data->settings.screenWidth);
+    ShowCenterText("Pressione ENTER para voltar ao Menu Principal", 250, 28, RAYWHITE, data->settings.screenWidth);
 }
 
 void ShowMenu(bool gameStarded, GameData *data)
@@ -47,6 +101,7 @@ void ShowGame(int currentMap, GameData *data)
     float offsetX = (data->settings.screenWidth - mapTotalWidthPx) / 2.0f;
     float offsetY = (data->settings.screenHeight - mapTotalHeightPx) / 2.0f;
 
+    // Desenha o mapa e os objetos do jogo (sem alterações)
     for (int y = 0; y < data->map.mapHeight; y++)
     {
         for (int x = 0; x < data->map.mapWidth; x++)
@@ -61,11 +116,9 @@ void ShowGame(int currentMap, GameData *data)
             DrawRectangleRec(dRect, tileColor);
         }
     }
-
     DrawItems(data, offsetX, offsetY);
     DrawPlayer(data, offsetX, offsetY);
     DrawEnemies(data, offsetX, offsetY);
-
     for (int i = 0; i < MAX_PARTICLES; i++)
     {
         if (data->particles[i].active)
@@ -75,11 +128,7 @@ void ShowGame(int currentMap, GameData *data)
         }
     }
 
-    // UI (Interface do Usuário)
-    char healthText[30];
-    sprintf(healthText, "Vida: %d", data->player.health);
-    DrawText(healthText, 10, data->settings.screenHeight - 30, 20, (data->player.health < 50) ? ORANGE : RAYWHITE);
-
+    // UI (Interface do Usuário - sem o painel de ranking)
     char itemText[30] = "Item: Nenhum";
     Color itemColor = GRAY;
     switch (data->player.currentItem)
@@ -100,24 +149,22 @@ void ShowGame(int currentMap, GameData *data)
         DrawText("ESCUDO ATIVO", 10, data->settings.screenHeight - 80, 20, SKYBLUE);
     }
     DrawText(itemText, 10, data->settings.screenHeight - 55, 20, itemColor);
-
-    char lapsText[30];
-    int lapsToDisplay = (data->player.lapsCompleted < 0) ? 0 : data->player.lapsCompleted;
-    sprintf(lapsText, "Voltas: %d / %d", lapsToDisplay, LAPS_TO_WIN);
-    DrawText(lapsText, data->settings.screenWidth - MeasureText(lapsText, 20) - 10, data->settings.screenHeight - 30, 20, RAYWHITE);
     ShowCenterText("Pressione BACKSPACE para voltar ao menu", data->settings.screenHeight - 50, 24, GRAY, data->settings.screenWidth);
 
-    // --- PAINEL DE RANKING RESTAURADO ---
+    // --- PAINEL DE RANKING REFINADO ---
     int participantCount = 1 + data->map.numEnemies;
-    float boxWidth = 280;
-    float boxPadding = 10.0f;
-    float lineSpacing = 22.0f;
+
+    // <-- 1. Dimensões e fontes reduzidas para um painel menor -->
+    float boxWidth = 220; // Largura menor
+    float boxPadding = 8.0f;
+    float lineSpacing = 20.0f; // Espaçamento entre linhas menor
+    int fontSize = 18;         // Fonte menor
     float boxHeight = 25 + (participantCount * lineSpacing);
     float boxX = 10;
     float boxY = 10;
 
-    DrawRectangleRec((Rectangle){boxX, boxY, boxWidth, boxHeight}, Fade(BLACK, 0.6f));
-    DrawText("RANKING DA CORRIDA", boxX + boxPadding, boxY + 5, 20, YELLOW);
+    DrawRectangleRec((Rectangle){boxX, boxY, boxWidth, boxHeight}, Fade(BLACK, 0.7f));
+    DrawText("RANKING", boxX + boxPadding, boxY + 5, fontSize, YELLOW);
 
     for (int i = 0; i < participantCount; i++)
     {
@@ -132,26 +179,43 @@ void ShowGame(int currentMap, GameData *data)
             sprintf(participantName, "JOGADOR");
             currentLaps = data->player.lapsCompleted;
             textColor = SKYBLUE;
+            int lapsToShow = (currentLaps < 0) ? 0 : currentLaps;
+            // <-- 2. Formato de voltas alterado para o jogador -->
+            sprintf(lapText, "%d / %d", lapsToShow, LAPS_TO_WIN);
         }
         else
         {
             int enemyId = data->race.ranking[i].id;
+            // Evita erro caso um inimigo inválido apareça no ranking
+            if (enemyId < 0 || enemyId >= data->map.numEnemies)
+                continue;
+
             sprintf(participantName, "INIMIGO %d", enemyId + 1);
-            currentLaps = data->enemies[enemyId].enemyVoltasConcluidas[enemyId];
+
+            // <-- 3. Verifica se o inimigo foi eliminado -->
+            if (data->enemies[enemyId].active[enemyId])
+            {
+                currentLaps = data->enemies[enemyId].enemyVoltasConcluidas[enemyId];
+                int lapsToShow = (currentLaps < 0) ? 0 : currentLaps;
+                // Formato de voltas para inimigos ativos
+                sprintf(lapText, "%d / %d", lapsToShow, LAPS_TO_WIN);
+            }
+            else
+            {
+                // Texto para inimigos eliminados
+                sprintf(lapText, "Eliminado");
+                textColor = RED; // Cor vermelha para destacar
+            }
         }
 
         sprintf(nameText, "%d. %s", data->race.ranking[i].rank, participantName);
-        int lapsToShow = (currentLaps < 0) ? 0 : currentLaps;
-        sprintf(lapText, "Volta: %d", lapsToShow);
 
         float textY = boxY + 30 + (i * lineSpacing);
-        DrawText(nameText, boxX + boxPadding, textY, 20, textColor);
-        int lapTextWidth = MeasureText(lapText, 20);
-        DrawText(lapText, boxX + boxWidth - lapTextWidth - boxPadding, textY, 20, textColor);
+        DrawText(nameText, boxX + boxPadding, textY, fontSize, textColor);
+        int lapTextWidth = MeasureText(lapText, fontSize);
+        DrawText(lapText, boxX + boxWidth - lapTextWidth - boxPadding, textY, fontSize, textColor);
     }
-}
-
-// --- FUNÇÕES DE LÓGICA (ATUALIZAÇÃO) ---
+} // --- FUNÇÕES DE LÓGICA (ATUALIZAÇÃO) ---
 
 void RestartGame(GameData *data)
 {
@@ -188,6 +252,7 @@ void RestartGame(GameData *data)
         data->enemies[i].currentPathIndex[i] = 0;
         data->enemies[i].pathRecalculateTimer[i] = 0.0f;
         data->enemies[i].enemyAIState[i] = AI_STATE_GOING_TO_PRE_FINISH;
+        data->enemies[i].active[i] = true;
     }
 
     for (int i = 0; i < MAX_PROJECTILES; i++)
@@ -301,7 +366,7 @@ void RefreshGame(GameScreen *currentScreen, GameData *data)
 
     if (data->player.health <= 0)
     {
-        *currentScreen = MENU;
+        *currentScreen = PLAYER_ELIMINATED;
         return;
     }
     if (IsKeyPressed(KEY_BACKSPACE))

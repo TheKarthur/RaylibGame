@@ -11,12 +11,11 @@
 int main(void)
 {
     SetConfigFlags(FLAG_FULLSCREEN_MODE);
-
     GameData gameData = {0};
 
     gameData.settings.screenWidth = 1366;
     gameData.settings.screenHeight = 768;
-    gameData.settings.debugMode = false;
+    gameData.settings.debugMode = true;
 
     float tileSizeX = (float)gameData.settings.screenWidth / MAX_MAP_WIDTH;
     float tileSizeY = (float)gameData.settings.screenHeight / MAX_MAP_HEIGHT;
@@ -47,11 +46,18 @@ int main(void)
         case JOGO:
             RefreshGame(&currentScreen, &gameData);
             break;
-        case WINNER: // <-- ADICIONADO: Lógica da tela de vencedor
+        case WINNER:
             if (IsKeyPressed(KEY_ENTER))
             {
                 currentScreen = MENU;
-                gameStarted = false; // A corrida acabou, então não há jogo para "continuar"
+                gameStarted = false;
+            }
+            break;
+        case PLAYER_ELIMINATED:
+            if (IsKeyPressed(KEY_ENTER))
+            {
+                currentScreen = MENU;
+                gameStarted = false;
             }
             break;
         }
@@ -71,8 +77,11 @@ int main(void)
         case JOGO:
             ShowGame(currentMap, &gameData);
             break;
-        case WINNER: // <-- ADICIONADO: Exibição da tela de vencedor
+        case WINNER:
             ShowWinnerScreen(&gameData);
+            break;
+        case PLAYER_ELIMINATED:
+            ShowPlayerEliminatedScreen(&gameData);
             break;
         }
 
