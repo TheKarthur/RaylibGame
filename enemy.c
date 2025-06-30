@@ -214,7 +214,6 @@ void DrawEnemies(GameData *data, float offsetX, float offsetY)
     {
         if (data->enemies[i].active[i])
         {
-
             float collisionCenterX = data->enemies[i].pixelPos[i].x + carCollisionWidth / 2.0f;
             float collisionCenterY = data->enemies[i].pixelPos[i].y + carCollisionHeight / 2.0f;
 
@@ -222,10 +221,10 @@ void DrawEnemies(GameData *data, float offsetX, float offsetY)
                 offsetX + collisionCenterX,
                 offsetY + collisionCenterY,
                 carDrawWidth,
-                carDrawHeight};
+                carDrawHeight
+            };
 
             DrawTexturePro(data->enemyCarTexture, enemySourceRec, destRec, enemyOrigin, data->enemies[i].rotation[i] + 90.0f, WHITE);
-
             // --- DESENHO DA BARRA DE VIDA E ESCUDO ---
             float healthBarWidth = carCollisionWidth * 1.5f;
             Vector2 healthBarPos = {
@@ -235,7 +234,24 @@ void DrawEnemies(GameData *data, float offsetX, float offsetY)
 
             if (data->settings.debugMode)
             {
+                // Desenha a caixa de colisão
                 DrawRectangleLines(offsetX + data->enemies[i].pixelPos[i].x, offsetY + data->enemies[i].pixelPos[i].y, carCollisionWidth, carCollisionHeight, Fade(GREEN, 0.7f));
+                
+                // DESENHAR O TRAJETO DO INIMIGO -->
+                // Percorre o caminho calculado para o inimigo atual
+                for (int p = 0; p < data->enemies[i].pathSize[i]; p++)
+                {
+                    Position pathTile = data->enemies[i].path[i][p];
+
+                    // Desenha um retângulo semitransparente no tile do caminho
+                    DrawRectangle(
+                        offsetX + pathTile.x * data->map.tileSize,
+                        offsetY + pathTile.y * data->map.tileSize,
+                        data->map.tileSize,
+                        data->map.tileSize,
+                        Fade(GREEN, 0.2f) // Cor verde-claro para indicar o caminho
+                    );
+                }
             }
 
             if (data->enemies[i].rank[i] > 0)
