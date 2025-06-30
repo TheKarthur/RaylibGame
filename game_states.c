@@ -15,6 +15,7 @@
 #include <float.h>
 #include <astar.h>
 #include <stdlib.h>
+#include "save_load.h"
 
 // --- FUNÇÃO AUXILIAR (para uso local em RestartGame) ---
 static Position FindClosestFinishLineTileForSetup(Position startPos, GameData *data)
@@ -116,9 +117,14 @@ void ShowMenu(bool gameStarded, GameData *data)
 {
     ShowCenterText("== MENU PRINCIPAL ==", 50, 40, YELLOW, data->settings.screenWidth);
     ShowCenterText("Pressione N para Novo Jogo", 120, 28, RAYWHITE, data->settings.screenWidth);
-    ShowCenterText("Pressione S para Salvar Jogo (Nao Impl.)", 180, 28, LIGHTGRAY, data->settings.screenWidth);
-    ShowCenterText("Pressione C para Carregar Jogo (Nao Impl.)", 240, 28, LIGHTGRAY, data->settings.screenWidth);
+    
+    // Deixa a opção de Salvar cinza se não houver jogo em andamento
+    Color saveColor = gameStarded ? RAYWHITE : GRAY;
+    ShowCenterText("Pressione S para Salvar Jogo", 180, 28, saveColor, data->settings.screenWidth);
+
+    ShowCenterText("Pressione C para Carregar Jogo", 240, 28, RAYWHITE, data->settings.screenWidth);
     ShowCenterText("Pressione Q para Sair", 300, 28, RAYWHITE, data->settings.screenWidth);
+    
     if (gameStarded)
         ShowCenterText("Pressione ENTER para Continuar Jogo", 360, 28, LIME, data->settings.screenWidth);
 }
@@ -252,6 +258,79 @@ void ShowGame(int currentMap, GameData *data)
     }
 }
 
+void ShowSaveLoadScreen(GameData *data, bool isSaving)
+{
+    if (isSaving) {
+        ShowCenterText("== SALVAR JOGO ==", 50, 40, SKYBLUE, data->settings.screenWidth);
+    } else {
+        ShowCenterText("== CARREGAR JOGO ==", 50, 40, LIME, data->settings.screenWidth);
+    }
+
+    int initialY = 160;
+    int spacingY = 50;
+    for (int i = 1; i <= NUM_SAVE_SLOTS; i++)
+    {
+        char slotText[32];
+        char statusText[16];
+        Color textColor = (i - 1 == data->saveLoadSlotIndex) ? YELLOW : RAYWHITE;
+
+        if (SaveSlotExists(i)) {
+            sprintf(statusText, "(Ocupado)");
+        } else {
+            sprintf(statusText, "(Vazio)");
+            // Não deixa selecionar um slot vazio para carregar
+            if (!isSaving) textColor = GRAY;
+        }
+
+        sprintf(slotText, "SLOT %d %s", i, statusText);
+        ShowCenterText(slotText, initialY + (i - 1) * spacingY, 28, textColor, data->settings.screenWidth);
+    }
+
+    ShowCenterText("Use as SETAS para navegar e ENTER para confirmar", data->settings.screenHeight - 80, 24, LIGHTGRAY, data->settings.screenWidth);
+    ShowCenterText("Pressione BACKSPACE para voltar", data->settings.screenHeight - 50, 24, GRAY, data->settings.screenWidth);
+}
+
+void RefreshSaveLoadScreen(GameScreen *currentScreen, bool *gameStarted, GameData *data, bool isSaving)
+{
+    // Navegação no menu
+    if (IsKeyPressed(KEY_DOWN))
+    {
+        data->saveLoadSlotIndex = (data->saveLoadSlotIndex + 1) % NUM_SAVE_SLOTS;
+    }
+    else if (IsKeyPressed(KEY_UP))
+    {
+        data->saveLoadSlotIndex = (data->saveLoadSlotIndex - 1 + NUM_SAVE_SLOTS) % NUM_SAVE_SLOTS;
+    }
+
+    // Voltar para o menu principal
+    if (IsKeyPressed(KEY_BACKSPACE))
+    {
+        *currentScreen = MENU;
+    }
+
+    // Confirmar seleção
+    if (IsKeyPressed(KEY_ENTER))
+    {
+        int selectedSlot = data->saveLoadSlotIndex + 1;
+        if (isSaving)
+        {
+            SaveGame(data, selectedSlot);
+            *currentScreen = MENU; // Volta para o menu após salvar
+        }
+        else // Está carregando
+        {
+            if (SaveSlotExists(selectedSlot))
+            {
+                if (LoadGame(data, selectedSlot))
+                {
+                    *currentScreen = JOGO; // Vai direto para o jogo carregado
+                    *gameStarted = true;
+                }
+            }
+        }
+    }
+}
+
 // --- FUNÇÕES DE LÓGICA (ATUALIZAÇÃO) ---
 
 void RestartGame(GameData *data)
@@ -355,12 +434,18 @@ void RestartGame(GameData *data)
 
 void RefreshMenu(GameScreen *currentScreen, bool gameStarted, GameData *data)
 {
-    if (IsKeyPressed(KEY_N))
-        *currentScreen = MAPA;
-    else if (IsKeyPressed(KEY_Q))
-        CloseWindow();
-    else if (gameStarted && IsKeyPressed(KEY_ENTER))
-        *currentScreen = JOGO;
+    if (IsKeyPressed(KEY_N)) *currentScreen = MAPA;
+    else if (IsKeyPressed(KEY_Q)) CloseWindow();
+    else if (gameStarted && IsKeyPressed(KEY_ENTER)) *currentScreen = JOGO;
+    // Só permite salvar se um jogo foi iniciado
+    else if (gameStarted && IsKeyPressed(KEY_S)) {
+        data->saveLoadSlotIndex = 0; // Reseta o índice do menu
+        *currentScreen = SAVE_GAME;
+    }
+    else if (IsKeyPressed(KEY_C)) {
+        data->saveLoadSlotIndex = 0; // Reseta o índice do menu
+        *currentScreen = LOAD_GAME;
+    }
 }
 
 void RefreshMap(GameScreen *currentScreen, int *currentMap, bool *gameStarted, GameData *data)

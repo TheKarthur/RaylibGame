@@ -76,6 +76,12 @@ int main(void)
                 gameStarted = false;
             }
             break;
+        case SAVE_GAME:
+            RefreshSaveLoadScreen(&currentScreen, &gameStarted, &gameData, true);
+            break;
+        case LOAD_GAME:
+            RefreshSaveLoadScreen(&currentScreen, &gameStarted, &gameData, false);
+            break;
         }
 
         // --- ETAPA DE DESENHO ---
@@ -99,11 +105,17 @@ int main(void)
         case PLAYER_ELIMINATED:
             ShowPlayerEliminatedScreen(&gameData);
             break;
+        // <-- ADICIONADO: Desenho para as novas telas -->
+        case SAVE_GAME:
+            ShowSaveLoadScreen(&gameData, true);
+            break;
+        case LOAD_GAME:
+            ShowSaveLoadScreen(&gameData, false);
+            break;
         }
 
         EndDrawing();
     }
-
     // Descarrega todas as texturas
     UnloadTexture(gameData.playerCarTexture);
     UnloadTexture(gameData.enemyCarTexture);

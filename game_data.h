@@ -179,6 +179,7 @@ typedef struct
     char winnerText[50];
     int availableMaps;
     int selectedMapIndex;
+    int saveLoadSlotIndex;
 } GameData;
 
 #endif // GAME_DATA_H
