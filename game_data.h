@@ -177,6 +177,8 @@ typedef struct
     Texture2D finishLineTexture;
     Texture2D itemBoxTexture;
     char winnerText[50];
+    int availableMaps;
+    int selectedMapIndex;
 } GameData;
 
 #endif // GAME_DATA_H

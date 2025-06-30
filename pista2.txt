@@ -4,17 +4,17 @@ p                           p                                                 p
 p                           pppppppp                                          p
 p                                  p       pppppppppppppppppppppppppppp       p
 p                           p      p                                  p       p
-p                           p   i  pppppppppppppppppppppppppp         p       p
-p                           p                                    i    p       p
-pLLLLLLLLLLLLLLLLLLLLLLLLLLLp      pppppppppppppppppppppppppp         p    i  p
 p                           p      pppppppppppppppppppppppppp         p       p
-p                           p           i                             p       p
-p        pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp       p
+p                           p                                         p       p
+pLLLLLLLLLLLLLLLLLLLLLLLLLLLp      pppppppppppppppppppppppppp         p       p
+p j i i i i i i i i         p      pppppppppppppppppppppppppp         p       p
+p                           p                                         p       p
+p                    pppppppppppppppppppppppppppppppppppppppppppppppppp       p
 p                                 p            p                              p
-p i      j               i        p            p     i                        p
+p                                 p            p                              p
 p                                 p      p     p        p      p      ppppp   p
 p        pppppppppppppppppppp     p      p     p    ppppp      p              p
 p        p                  p            p                     p              p
-p        p                  p    i       p            i        p              p
-p   i    p                  p            p                     p              p
+p        p                  p            p                     p              p
+p        p                  p            p                     p              p
 ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp

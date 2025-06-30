@@ -21,10 +21,10 @@ void RefreshPlayer(GameData *data)
     float carCollisionWidth = data->map.tileSize * 0.8f;
     float carCollisionHeight = data->map.tileSize * 0.6f;
 
-    data->player.turningLeft = IsKeyDown(KEY_LEFT);
-    data->player.turningRight = IsKeyDown(KEY_RIGHT);
-    data->player.movingForward = IsKeyDown(KEY_UP);
-    data->player.movingBackward = IsKeyDown(KEY_DOWN);
+    data->player.turningLeft = IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_A);
+    data->player.turningRight = IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D);
+    data->player.movingForward = IsKeyDown(KEY_UP) || IsKeyDown(KEY_W);
+    data->player.movingBackward = IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_S);
 
     if (IsKeyPressed(KEY_SPACE))
     {

@@ -7,7 +7,7 @@
 #include "race_logic.h"
 #include "ranking.h"
 #include "items.h"
-#include "map_renderer.h" 
+#include "map_renderer.h"
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -125,9 +125,28 @@ void ShowMenu(bool gameStarded, GameData *data)
 void ShowMap(GameData *data)
 {
     ShowCenterText("== SELECIONE O MAPA ==", 50, 40, GREEN, data->settings.screenWidth);
-    ShowCenterText("Mapa 1 (tecla 1)", 160, 28, RAYWHITE, data->settings.screenWidth);
-    ShowCenterText("Mapa 2 (tecla 2)", 220, 28, RAYWHITE, data->settings.screenWidth);
-    ShowCenterText("Pressione BACKSPACE para voltar", 300, 24, GRAY, data->settings.screenWidth);
+
+    if (data->availableMaps == 0)
+    {
+        ShowCenterText("Nenhum mapa (pistaN.txt) encontrado!", 180, 28, RED, data->settings.screenWidth);
+    }
+    else
+    {
+        int initialY = 160;
+        int spacingY = 40;
+        for (int i = 0; i < data->availableMaps; i++)
+        {
+            char mapText[16];
+            sprintf(mapText, "MAPA %d", i + 1);
+
+            // Destaca o mapa atualmente selecionado
+            Color textColor = (i == data->selectedMapIndex) ? YELLOW : RAYWHITE;
+            ShowCenterText(mapText, initialY + i * spacingY, 28, textColor, data->settings.screenWidth);
+        }
+    }
+
+    ShowCenterText("Use as SETAS para navegar e ENTER para confirmar", data->settings.screenHeight - 80, 24, LIGHTGRAY, data->settings.screenWidth);
+    ShowCenterText("Pressione BACKSPACE para voltar", data->settings.screenHeight - 50, 24, GRAY, data->settings.screenWidth);
 }
 
 void ShowGame(int currentMap, GameData *data)
@@ -137,7 +156,7 @@ void ShowGame(int currentMap, GameData *data)
     float offsetX = (data->settings.screenWidth - mapTotalWidthPx) / 2.0f;
     float offsetY = (data->settings.screenHeight - mapTotalHeightPx) / 2.0f;
 
-    DrawMap(data, offsetX, offsetY); // Usando sua nova função refatorada
+    DrawMap(data, offsetX, offsetY);
     DrawItems(data, offsetX, offsetY);
     DrawPlayer(data, offsetX, offsetY);
     DrawEnemies(data, offsetX, offsetY);
@@ -345,22 +364,38 @@ void RefreshMenu(GameScreen *currentScreen, bool gameStarted, GameData *data)
 
 void RefreshMap(GameScreen *currentScreen, int *currentMap, bool *gameStarted, GameData *data)
 {
-    int selectedMap = 0;
-    if (IsKeyPressed(KEY_ONE))
-        selectedMap = 1;
-    else if (IsKeyPressed(KEY_TWO))
-        selectedMap = 2;
-    else if (IsKeyPressed(KEY_BACKSPACE))
+    // Navegação no menu de mapas
+    if (IsKeyPressed(KEY_DOWN))
+    {
+        data->selectedMapIndex++;
+        if (data->selectedMapIndex >= data->availableMaps)
+        {
+            data->selectedMapIndex = 0; // Volta para o início
+        }
+    }
+    else if (IsKeyPressed(KEY_UP))
+    {
+        data->selectedMapIndex--;
+        if (data->selectedMapIndex < 0)
+        {
+            data->selectedMapIndex = data->availableMaps - 1; // Vai para o final
+        }
+    }
+
+    // Voltar para o menu principal
+    if (IsKeyPressed(KEY_BACKSPACE))
     {
         *currentScreen = MENU;
         return;
     }
 
-    if (selectedMap > 0)
+    // Selecionar o mapa
+    if (IsKeyPressed(KEY_ENTER) && data->availableMaps > 0)
     {
-        *currentMap = selectedMap;
+        *currentMap = data->selectedMapIndex + 1; // O índice é 0-based, os arquivos são 1-based
         char nomeArquivo[20];
         sprintf(nomeArquivo, "pista%d.txt", *currentMap);
+
         if (CarregarMapaDoArquivo(nomeArquivo, data))
         {
             *currentScreen = JOGO;
