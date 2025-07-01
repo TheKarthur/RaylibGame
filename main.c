@@ -44,9 +44,8 @@ int main(void)
     DiscoverAvailableMaps(&gameData);
     gameData.selectedMapIndex = 0;
 
-    
-    gameData.countdownTimer = 0.0f;     // comneça o temporizador
-    gameData.isCountingDown = false;   
+    gameData.countdownTimer = 0.0f; // começa o temporizador
+    gameData.isCountingDown = false;
     strcpy(gameData.countdownMessage, "");
 
     GameScreen currentScreen = MENU;
@@ -88,7 +87,7 @@ int main(void)
         case LOAD_GAME:
             RefreshSaveLoadScreen(&currentScreen, &gameStarted, &gameData, false);
             break;
-        case COUNTDOWN: 
+        case COUNTDOWN:
             RefreshCountdown(&currentScreen, &gameData);
             break;
         }
@@ -114,7 +113,6 @@ int main(void)
         case PLAYER_ELIMINATED:
             ShowPlayerEliminatedScreen(&gameData);
             break;
-        // <-- ADICIONADO: Desenho para as novas telas -->
         case SAVE_GAME:
             ShowSaveLoadScreen(&gameData, true);
             break;
@@ -122,12 +120,13 @@ int main(void)
             ShowSaveLoadScreen(&gameData, false);
             break;
         case COUNTDOWN:
-            ShowCountdown(&gameData);
+            ShowCountdown(currentMap, &gameData);
             break;
         }
 
         EndDrawing();
     }
+
     // Descarrega todas as texturas
     UnloadTexture(gameData.playerCarTexture);
     UnloadTexture(gameData.enemyCarTexture);

@@ -23,7 +23,7 @@ void ShowGame(int currentMap, GameData *data);
 void ShowWinnerScreen(GameData *data);
 void ShowPlayerEliminatedScreen(GameData *data);
 void ShowSaveLoadScreen(GameData *data, bool isSaving);
-void ShowCountdown(GameData *data);
+void ShowCountdown(int currentMap, GameData *data);
 
 // --- Funções de Atualização ---
 void RestartGame(GameData *data);
@@ -35,6 +35,5 @@ void RefreshCountdown(GameScreen *currentScreen, GameData *data);
 
 // --- Funções Auxiliares ---
 bool CheckCollisionWithMapWalls(Rectangle rect, GameData *data);
-
 
 #endif // GAME_STATES_H

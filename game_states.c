@@ -117,14 +117,14 @@ void ShowMenu(bool gameStarded, GameData *data)
 {
     ShowCenterText("== MENU PRINCIPAL ==", 50, 40, YELLOW, data->settings.screenWidth);
     ShowCenterText("Pressione N para Novo Jogo", 120, 28, RAYWHITE, data->settings.screenWidth);
-    
+
     // Deixa a opção de Salvar cinza se não houver jogo em andamento
     Color saveColor = gameStarded ? RAYWHITE : GRAY;
     ShowCenterText("Pressione S para Salvar Jogo", 180, 28, saveColor, data->settings.screenWidth);
 
     ShowCenterText("Pressione C para Carregar Jogo", 240, 28, RAYWHITE, data->settings.screenWidth);
     ShowCenterText("Pressione Q para Sair", 300, 28, RAYWHITE, data->settings.screenWidth);
-    
+
     if (gameStarded)
         ShowCenterText("Pressione ENTER para Continuar Jogo", 360, 28, LIME, data->settings.screenWidth);
 }
@@ -260,9 +260,12 @@ void ShowGame(int currentMap, GameData *data)
 
 void ShowSaveLoadScreen(GameData *data, bool isSaving)
 {
-    if (isSaving) {
+    if (isSaving)
+    {
         ShowCenterText("== SALVAR JOGO ==", 50, 40, SKYBLUE, data->settings.screenWidth);
-    } else {
+    }
+    else
+    {
         ShowCenterText("== CARREGAR JOGO ==", 50, 40, LIME, data->settings.screenWidth);
     }
 
@@ -274,12 +277,16 @@ void ShowSaveLoadScreen(GameData *data, bool isSaving)
         char statusText[16];
         Color textColor = (i - 1 == data->saveLoadSlotIndex) ? YELLOW : RAYWHITE;
 
-        if (SaveSlotExists(i)) {
+        if (SaveSlotExists(i))
+        {
             sprintf(statusText, "(Ocupado)");
-        } else {
+        }
+        else
+        {
             sprintf(statusText, "(Vazio)");
             // Não deixa selecionar um slot vazio para carregar
-            if (!isSaving) textColor = GRAY;
+            if (!isSaving)
+                textColor = GRAY;
         }
 
         sprintf(slotText, "SLOT %d %s", i, statusText);
@@ -290,10 +297,16 @@ void ShowSaveLoadScreen(GameData *data, bool isSaving)
     ShowCenterText("Pressione BACKSPACE para voltar", data->settings.screenHeight - 50, 24, GRAY, data->settings.screenWidth);
 }
 
-void ShowCountdown(GameData *data)
+void ShowCountdown(int currentMap, GameData *data)
 {
-    DrawRectangle(0, 0, data->settings.screenWidth, data->settings.screenHeight, Fade(BLACK, 0.8f));
-    ShowCenterText(data->countdownMessage, data->settings.screenHeight / 2 - 50, 100, RAYWHITE, data->settings.screenWidth);
+    // 1. Desenha o estado normal do jogo (pista, carros parados) como fundo
+    ShowGame(currentMap, data);
+
+    // 2. Desenha uma sobreposição escura para focar na contagem
+    DrawRectangle(0, 0, data->settings.screenWidth, data->settings.screenHeight, Fade(BLACK, 0.7f));
+
+    // 3. Mostra a mensagem da contagem (3, 2, 1, GO!) no centro
+    ShowCenterText(data->countdownMessage, data->settings.screenHeight / 2 - 60, 120, RAYWHITE, data->settings.screenWidth);
 }
 // --- FUNÇÕES DE LÓGICA (ATUALIZAÇÃO) ---
 
@@ -395,25 +408,29 @@ void RestartGame(GameData *data)
     data->timers.damageCooldownTimer = 0.5f;
     InitializeItemBoxes(data);
     data->countdownTimer = 3.99f;
-    data->isCountingDown = true; 
-    strcpy(data->countdownMessage, "");
+    data->isCountingDown = true;
+    strcpy(data->countdownMessage, "3");
 }
 
 void RefreshMenu(GameScreen *currentScreen, bool gameStarted, GameData *data)
 {
-    if (IsKeyPressed(KEY_N)) *currentScreen = MAPA;
-    else if (IsKeyPressed(KEY_Q)) CloseWindow();
+    if (IsKeyPressed(KEY_N))
+        *currentScreen = MAPA;
+    else if (IsKeyPressed(KEY_Q))
+        CloseWindow();
     else if (gameStarted && IsKeyPressed(KEY_ENTER))
     {
         *currentScreen = COUNTDOWN;
         data->countdownTimer = 3.99f; // Inicia o contador
         data->isCountingDown = true;
     }
-    else if (gameStarted && IsKeyPressed(KEY_S)) {
+    else if (gameStarted && IsKeyPressed(KEY_S))
+    {
         data->saveLoadSlotIndex = 0; // Reseta o índice do menu
         *currentScreen = SAVE_GAME;
     }
-    else if (IsKeyPressed(KEY_C)) {
+    else if (IsKeyPressed(KEY_C))
+    {
         data->saveLoadSlotIndex = 0; // Reseta o índice do menu
         *currentScreen = LOAD_GAME;
     }
@@ -477,15 +494,18 @@ void RefreshCountdown(GameScreen *currentScreen, GameData *data)
         strcpy(data->countdownMessage, "GO!!!");
     else
     {
-        strcpy(data->countdownMessage, ""); 
+        // Ao final da contagem, realmente começa o jogo
         data->isCountingDown = false;
-        *currentScreen = JOGO; 
+        *currentScreen = JOGO;
     }
-
 }
 
 void RefreshGame(GameScreen *currentScreen, GameData *data)
 {
+    // Se estiver em contagem regressiva, não atualiza a lógica do jogo
+    if (data->isCountingDown)
+        return;
+
     float frameTime = GetFrameTime();
 
     data->player.lastPixelPos = data->player.pixelPos;
@@ -508,9 +528,7 @@ void RefreshGame(GameScreen *currentScreen, GameData *data)
             data->particles[i].pos = Vector2Add(data->particles[i].pos, Vector2Scale(data->particles[i].velocity, frameTime));
             data->particles[i].lifetime -= frameTime;
             if (data->particles[i].lifetime <= 0)
-            {
                 data->particles[i].active = false;
-            }
         }
     }
 
@@ -522,7 +540,6 @@ void RefreshGame(GameScreen *currentScreen, GameData *data)
     if (data->timers.damageCooldownTimer > 0.0f)
         data->timers.damageCooldownTimer -= frameTime;
 
-    // --- VERIFICAÇÃO DA CONDIÇÃO DE VITÓRIA / DERROTA ---
     if (data->player.lapsCompleted >= LAPS_TO_WIN)
     {
         sprintf(data->winnerText, "O JOGADOR VENCEU!");
@@ -549,14 +566,17 @@ void RefreshGame(GameScreen *currentScreen, GameData *data)
         *currentScreen = MENU;
     }
 }
+
 void RefreshSaveLoadScreen(GameScreen *currentScreen, bool *gameStarted, GameData *data, bool isSaving)
 {
     if (IsKeyPressed(KEY_DOWN))
         data->saveLoadSlotIndex = (data->saveLoadSlotIndex + 1) % NUM_SAVE_SLOTS;
     else if (IsKeyPressed(KEY_UP))
         data->saveLoadSlotIndex = (data->saveLoadSlotIndex - 1 + NUM_SAVE_SLOTS) % NUM_SAVE_SLOTS;
+
     if (IsKeyPressed(KEY_BACKSPACE))
         *currentScreen = MENU;
+
     if (IsKeyPressed(KEY_ENTER))
     {
         int selectedSlot = data->saveLoadSlotIndex + 1;
@@ -571,7 +591,7 @@ void RefreshSaveLoadScreen(GameScreen *currentScreen, bool *gameStarted, GameDat
             {
                 if (LoadGame(data, selectedSlot))
                 {
-                    *currentScreen = COUNTDOWN;
+                    *currentScreen = COUNTDOWN; // Inicia a contagem ao carregar
                     *gameStarted = true;
                     data->countdownTimer = 3.99f;
                     data->isCountingDown = true;
