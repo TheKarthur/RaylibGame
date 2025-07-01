@@ -180,6 +180,9 @@ typedef struct
     int availableMaps;
     int selectedMapIndex;
     int saveLoadSlotIndex;
+    float countdownTimer;  
+    bool isCountingDown;  
+    char countdownMessage[20];
 } GameData;
 
 #endif // GAME_DATA_H

@@ -12,7 +12,8 @@ typedef enum
     WINNER,
     PLAYER_ELIMINATED,
     SAVE_GAME,
-    LOAD_GAME
+    LOAD_GAME,
+    COUNTDOWN
 } GameScreen;
 
 // --- Funções de Exibição ---
@@ -22,6 +23,7 @@ void ShowGame(int currentMap, GameData *data);
 void ShowWinnerScreen(GameData *data);
 void ShowPlayerEliminatedScreen(GameData *data);
 void ShowSaveLoadScreen(GameData *data, bool isSaving);
+void ShowCountdown(GameData *data);
 
 // --- Funções de Atualização ---
 void RestartGame(GameData *data);
@@ -29,8 +31,10 @@ void RefreshMenu(GameScreen *currentScreen, bool gameStarted, GameData *data);
 void RefreshMap(GameScreen *currentScreen, int *currentMap, bool *gameStarted, GameData *data);
 void RefreshGame(GameScreen *currentScreen, GameData *data);
 void RefreshSaveLoadScreen(GameScreen *currentScreen, bool *gameStarted, GameData *data, bool isSaving);
+void RefreshCountdown(GameScreen *currentScreen, GameData *data);
 
 // --- Funções Auxiliares ---
 bool CheckCollisionWithMapWalls(Rectangle rect, GameData *data);
+
 
 #endif // GAME_STATES_H

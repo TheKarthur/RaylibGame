@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdbool.h>
+#include <string.h>
 #include <raylib.h>
 #include <math.h>
 #include "map_renderer.h"
@@ -43,6 +44,11 @@ int main(void)
     DiscoverAvailableMaps(&gameData);
     gameData.selectedMapIndex = 0;
 
+    
+    gameData.countdownTimer = 0.0f;     // comneça o temporizador
+    gameData.isCountingDown = false;   
+    strcpy(gameData.countdownMessage, "");
+
     GameScreen currentScreen = MENU;
     int currentMap = 0;
     bool gameStarted = false;
@@ -82,6 +88,9 @@ int main(void)
         case LOAD_GAME:
             RefreshSaveLoadScreen(&currentScreen, &gameStarted, &gameData, false);
             break;
+        case COUNTDOWN: 
+            RefreshCountdown(&currentScreen, &gameData);
+            break;
         }
 
         // --- ETAPA DE DESENHO ---
@@ -111,6 +120,9 @@ int main(void)
             break;
         case LOAD_GAME:
             ShowSaveLoadScreen(&gameData, false);
+            break;
+        case COUNTDOWN:
+            ShowCountdown(&gameData);
             break;
         }
 

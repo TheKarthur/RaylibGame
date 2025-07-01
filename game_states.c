@@ -290,47 +290,11 @@ void ShowSaveLoadScreen(GameData *data, bool isSaving)
     ShowCenterText("Pressione BACKSPACE para voltar", data->settings.screenHeight - 50, 24, GRAY, data->settings.screenWidth);
 }
 
-void RefreshSaveLoadScreen(GameScreen *currentScreen, bool *gameStarted, GameData *data, bool isSaving)
+void ShowCountdown(GameData *data)
 {
-    // Navegação no menu
-    if (IsKeyPressed(KEY_DOWN))
-    {
-        data->saveLoadSlotIndex = (data->saveLoadSlotIndex + 1) % NUM_SAVE_SLOTS;
-    }
-    else if (IsKeyPressed(KEY_UP))
-    {
-        data->saveLoadSlotIndex = (data->saveLoadSlotIndex - 1 + NUM_SAVE_SLOTS) % NUM_SAVE_SLOTS;
-    }
-
-    // Voltar para o menu principal
-    if (IsKeyPressed(KEY_BACKSPACE))
-    {
-        *currentScreen = MENU;
-    }
-
-    // Confirmar seleção
-    if (IsKeyPressed(KEY_ENTER))
-    {
-        int selectedSlot = data->saveLoadSlotIndex + 1;
-        if (isSaving)
-        {
-            SaveGame(data, selectedSlot);
-            *currentScreen = MENU; // Volta para o menu após salvar
-        }
-        else // Está carregando
-        {
-            if (SaveSlotExists(selectedSlot))
-            {
-                if (LoadGame(data, selectedSlot))
-                {
-                    *currentScreen = JOGO; // Vai direto para o jogo carregado
-                    *gameStarted = true;
-                }
-            }
-        }
-    }
+    DrawRectangle(0, 0, data->settings.screenWidth, data->settings.screenHeight, Fade(BLACK, 0.8f));
+    ShowCenterText(data->countdownMessage, data->settings.screenHeight / 2 - 50, 100, RAYWHITE, data->settings.screenWidth);
 }
-
 // --- FUNÇÕES DE LÓGICA (ATUALIZAÇÃO) ---
 
 void RestartGame(GameData *data)
@@ -430,14 +394,21 @@ void RestartGame(GameData *data)
 
     data->timers.damageCooldownTimer = 0.5f;
     InitializeItemBoxes(data);
+    data->countdownTimer = 3.99f;
+    data->isCountingDown = true; 
+    strcpy(data->countdownMessage, "");
 }
 
 void RefreshMenu(GameScreen *currentScreen, bool gameStarted, GameData *data)
 {
     if (IsKeyPressed(KEY_N)) *currentScreen = MAPA;
     else if (IsKeyPressed(KEY_Q)) CloseWindow();
-    else if (gameStarted && IsKeyPressed(KEY_ENTER)) *currentScreen = JOGO;
-    // Só permite salvar se um jogo foi iniciado
+    else if (gameStarted && IsKeyPressed(KEY_ENTER))
+    {
+        *currentScreen = COUNTDOWN;
+        data->countdownTimer = 3.99f; // Inicia o contador
+        data->isCountingDown = true;
+    }
     else if (gameStarted && IsKeyPressed(KEY_S)) {
         data->saveLoadSlotIndex = 0; // Reseta o índice do menu
         *currentScreen = SAVE_GAME;
@@ -484,11 +455,33 @@ void RefreshMap(GameScreen *currentScreen, int *currentMap, bool *gameStarted, G
 
         if (LoadMapFromFile(filename, data))
         {
-            *currentScreen = JOGO;
+            *currentScreen = COUNTDOWN;
             *gameStarted = true;
             RestartGame(data);
         }
     }
+}
+
+void RefreshCountdown(GameScreen *currentScreen, GameData *data)
+{
+    float frameTime = GetFrameTime();
+    data->countdownTimer -= frameTime;
+
+    if (data->countdownTimer > 3.0f)
+        strcpy(data->countdownMessage, "3");
+    else if (data->countdownTimer > 2.0f)
+        strcpy(data->countdownMessage, "2");
+    else if (data->countdownTimer > 1.0f)
+        strcpy(data->countdownMessage, "1");
+    else if (data->countdownTimer > 0.0f)
+        strcpy(data->countdownMessage, "GO!!!");
+    else
+    {
+        strcpy(data->countdownMessage, ""); 
+        data->isCountingDown = false;
+        *currentScreen = JOGO; 
+    }
+
 }
 
 void RefreshGame(GameScreen *currentScreen, GameData *data)
@@ -554,6 +547,37 @@ void RefreshGame(GameScreen *currentScreen, GameData *data)
     if (IsKeyPressed(KEY_BACKSPACE))
     {
         *currentScreen = MENU;
+    }
+}
+void RefreshSaveLoadScreen(GameScreen *currentScreen, bool *gameStarted, GameData *data, bool isSaving)
+{
+    if (IsKeyPressed(KEY_DOWN))
+        data->saveLoadSlotIndex = (data->saveLoadSlotIndex + 1) % NUM_SAVE_SLOTS;
+    else if (IsKeyPressed(KEY_UP))
+        data->saveLoadSlotIndex = (data->saveLoadSlotIndex - 1 + NUM_SAVE_SLOTS) % NUM_SAVE_SLOTS;
+    if (IsKeyPressed(KEY_BACKSPACE))
+        *currentScreen = MENU;
+    if (IsKeyPressed(KEY_ENTER))
+    {
+        int selectedSlot = data->saveLoadSlotIndex + 1;
+        if (isSaving)
+        {
+            SaveGame(data, selectedSlot);
+            *currentScreen = MENU;
+        }
+        else
+        {
+            if (SaveSlotExists(selectedSlot))
+            {
+                if (LoadGame(data, selectedSlot))
+                {
+                    *currentScreen = COUNTDOWN;
+                    *gameStarted = true;
+                    data->countdownTimer = 3.99f;
+                    data->isCountingDown = true;
+                }
+            }
+        }
     }
 }
 
