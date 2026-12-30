@@ -1,4 +1,10 @@
 *.exe
 *.dsym
 *.bin
+*.o
+*.obj
+*.dll
 main
+build/
+.DS_Store
+Thumbs.db
